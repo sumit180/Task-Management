@@ -1,21 +1,21 @@
 import { Head, Link, useForm, router } from '@inertiajs/react';
-import CGLogo from '@/components/cg-logo';
-import { 
-    FolderKanban, 
-    CheckSquare, 
-    LogOut, 
+import {
+    FolderKanban,
+    CheckSquare,
+    LogOut,
     PlusCircle,
     Calendar,
     ArrowRight,
-    Play,
     CheckCircle2,
     Bell,
     Check,
     Lock,
     KeyRound,
-    X
+    X,
 } from 'lucide-react';
-import { FormEvent, useState, useEffect } from 'react';
+import type { FormEvent } from 'react';
+import { useState, useEffect } from 'react';
+import CGLogo from '@/components/cg-logo';
 import RichTextEditor from '@/components/rich-text-editor';
 
 interface Project {
@@ -69,7 +69,13 @@ interface DashboardProps {
     };
 }
 
-export default function ClientDashboard({ projects, tasks, stats, auth, flash }: DashboardProps) {
+export default function ClientDashboard({
+    projects,
+    tasks,
+    stats,
+    auth,
+    flash,
+}: DashboardProps) {
     const [showNotifications, setShowNotifications] = useState(false);
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [showChangePassword, setShowChangePassword] = useState(false);
@@ -92,16 +98,22 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
 
     const [selectedProject, setSelectedProject] = useState<string>('all');
 
-    const filteredTasks = tasks.filter(task => {
-        return selectedProject === 'all' || task.project.id.toString() === selectedProject;
+    const filteredTasks = tasks.filter((task) => {
+        return (
+            selectedProject === 'all' ||
+            task.project.id.toString() === selectedProject
+        );
     });
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut || document.hidden) return;
+            if (isLoggingOut || document.hidden) {
+                return;
+            }
+
             router.reload({
                 only: ['tasks', 'stats', 'auth'],
-                // @ts-ignore
+                // @ts-expect-error -- preserveScroll is accepted at runtime
                 preserveScroll: true,
             });
         }, 15000);
@@ -110,27 +122,42 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
     }, [isLoggingOut]);
 
     const handleMarkRead = (id: number) => {
-        router.post(`/client/notifications/${id}/read`, {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            `/client/notifications/${id}/read`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
-    const handleNotificationClick = (notificationId: number, taskId?: number | null) => {
+    const handleNotificationClick = (
+        notificationId: number,
+        taskId?: number | null,
+    ) => {
         setShowNotifications(false);
-        router.post(`/client/notifications/${notificationId}/read`, {}, {
-            preserveScroll: true,
-            onSuccess: () => {
-                if (taskId) {
-                    router.visit(`/client/tasks/${taskId}`);
-                }
-            }
-        });
+        router.post(
+            `/client/notifications/${notificationId}/read`,
+            {},
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (taskId) {
+                        router.visit(`/client/tasks/${taskId}`);
+                    }
+                },
+            },
+        );
     };
 
     const handleMarkAllRead = () => {
-        router.post('/client/notifications/read-all', {}, {
-            preserveScroll: true,
-        });
+        router.post(
+            '/client/notifications/read-all',
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     const taskForm = useForm({
@@ -150,46 +177,56 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
         taskForm.post('/client/tasks', {
             onSuccess: () => {
                 taskForm.reset();
-            }
+            },
         });
     };
 
     const getStatusColor = (status: Task['status']) => {
         switch (status) {
-            case 'todo': return 'bg-slate-800 text-slate-300 border-slate-700';
-            case 'in_progress': return 'bg-indigo-950 text-indigo-300 border-indigo-900';
-            case 'review': return 'bg-amber-950 text-amber-300 border-amber-900';
-            case 'approved': return 'bg-emerald-950 text-emerald-300 border-emerald-900';
+            case 'todo':
+                return 'bg-slate-800 text-slate-300 border-slate-700';
+            case 'in_progress':
+                return 'bg-indigo-950 text-indigo-300 border-indigo-900';
+            case 'review':
+                return 'bg-amber-950 text-amber-300 border-amber-900';
+            case 'approved':
+                return 'bg-emerald-950 text-emerald-300 border-emerald-900';
         }
     };
 
     return (
         <>
             <Head title="Client Workspace" />
-            <div className="min-h-screen bg-slate-950 font-sans text-slate-100 flex flex-col md:flex-row">
-                
+            <div className="flex min-h-screen flex-col bg-slate-950 font-sans text-slate-100 md:flex-row">
                 {/* Left Sidebar */}
-                <aside className="w-full md:w-64 border-b md:border-b-0 md:border-r border-slate-800 bg-slate-900/40 backdrop-blur-xl p-6 flex flex-col justify-between shrink-0">
+                <aside className="flex w-full shrink-0 flex-col justify-between border-b border-slate-800 bg-slate-900/40 p-6 backdrop-blur-xl md:w-64 md:border-r md:border-b-0">
                     <div className="space-y-8">
                         <div className="flex items-center gap-3">
-                            <CGLogo size={40} className="rounded-xl shadow-lg shadow-emerald-500/25" />
+                            <CGLogo
+                                size={40}
+                                className="rounded-xl shadow-lg shadow-emerald-500/25"
+                            />
                             <div>
-                                <h1 className="font-bold text-white leading-tight">Client Hub</h1>
-                                <span className="text-xs text-emerald-400 font-medium">CG Task Flow</span>
+                                <h1 className="leading-tight font-bold text-white">
+                                    Client Hub
+                                </h1>
+                                <span className="text-xs font-medium text-emerald-400">
+                                    CG Task Flow
+                                </span>
                             </div>
                         </div>
 
                         <nav className="space-y-1">
-                            <Link 
-                                href="/client/dashboard" 
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl bg-emerald-600/10 text-emerald-400 border border-emerald-500/20 font-semibold text-sm transition-all"
+                            <Link
+                                href="/client/dashboard"
+                                className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-600/10 px-4 py-3 text-sm font-semibold text-emerald-400 transition-all"
                             >
                                 <CheckSquare className="h-5 w-5" />
                                 My Dashboard
                             </Link>
-                            <Link 
-                                href="/client/projects" 
-                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all text-sm"
+                            <Link
+                                href="/client/projects"
+                                className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-400 transition-all hover:bg-slate-800 hover:text-white"
                             >
                                 <FolderKanban className="h-5 w-5" />
                                 Projects Registry
@@ -197,26 +234,30 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                         </nav>
                     </div>
 
-                    <div className="pt-6 border-t border-slate-800 mt-8 md:mt-0">
-                        <div className="flex items-center gap-3 mb-4 px-2">
-                            <div className="h-8 w-8 rounded-lg bg-slate-850 flex items-center justify-center font-bold text-slate-350">
+                    <div className="mt-8 border-t border-slate-800 pt-6 md:mt-0">
+                        <div className="mb-4 flex items-center gap-3 px-2">
+                            <div className="bg-slate-850 text-slate-350 flex h-8 w-8 items-center justify-center rounded-lg font-bold">
                                 {auth.client.name.charAt(0)}
                             </div>
                             <div className="truncate">
-                                <p className="text-xs font-semibold text-white truncate">{auth.client.name}</p>
-                                <p className="text-[10px] text-slate-500 truncate">{auth.client.company_name}</p>
+                                <p className="truncate text-xs font-semibold text-white">
+                                    {auth.client.name}
+                                </p>
+                                <p className="truncate text-[10px] text-slate-500">
+                                    {auth.client.company_name}
+                                </p>
                             </div>
                         </div>
                         <button
                             onClick={() => setShowChangePassword(true)}
-                            className="flex w-full items-center gap-3 px-4 py-2.5 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white border border-transparent transition-all text-sm font-medium mb-1"
+                            className="mb-1 flex w-full items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition-all hover:bg-slate-800 hover:text-white"
                         >
                             <KeyRound className="h-4 w-4" />
                             Change Password
                         </button>
                         <button
                             onClick={handleLogout}
-                            className="flex w-full items-center gap-3 px-4 py-2.5 rounded-xl text-slate-400 hover:bg-rose-950/20 hover:text-rose-400 border border-transparent hover:border-rose-900/30 transition-all text-sm font-medium"
+                            className="flex w-full items-center gap-3 rounded-xl border border-transparent px-4 py-2.5 text-sm font-medium text-slate-400 transition-all hover:border-rose-900/30 hover:bg-rose-950/20 hover:text-rose-400"
                         >
                             <LogOut className="h-4 w-4" />
                             Sign Out
@@ -225,22 +266,26 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                 </aside>
 
                 {/* Main Content Area */}
-                <main className="flex-1 p-6 md:p-10 overflow-y-auto grid lg:grid-cols-3 gap-8">
-                    
+                <main className="grid flex-1 gap-8 overflow-y-auto p-6 md:p-10 lg:grid-cols-3">
                     {/* Header Banner - Spans all columns */}
-                    <div className="lg:col-span-3 flex justify-between items-start gap-4">
+                    <div className="flex items-start justify-between gap-4 lg:col-span-3">
                         <div>
-                            <h2 className="text-3xl font-extrabold text-white tracking-tight">Client Dashboard</h2>
-                            <p className="text-sm text-slate-400 mt-1">Track task status, register projects, and sign-off on deliverables.</p>
+                            <h2 className="text-3xl font-extrabold tracking-tight text-white">
+                                Client Dashboard
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-400">
+                                Track task status, register projects, and
+                                sign-off on deliverables.
+                            </p>
                         </div>
 
                         <button
                             onClick={() => setShowNotifications(true)}
-                            className="inline-flex items-center justify-center rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 h-[42px] w-[42px] text-slate-350 hover:text-white relative transition-all shrink-0"
+                            className="text-slate-350 relative inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 transition-all hover:bg-slate-800 hover:text-white"
                         >
                             <Bell className="h-5 w-5" />
                             {auth.client.unread_notifications_count > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[9px] font-extrabold h-5 min-w-5 px-1.5 flex items-center justify-center rounded-full shadow-lg shadow-rose-600/30">
+                                <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[9px] font-extrabold text-white shadow-lg shadow-rose-600/30">
                                     {auth.client.unread_notifications_count}
                                 </span>
                             )}
@@ -248,52 +293,82 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                     </div>
 
                     {flash.success && (
-                        <div className="lg:col-span-3 mt-2 flex items-center gap-3 bg-emerald-950/40 border border-emerald-900/60 text-emerald-400 px-4 py-3 rounded-xl text-sm">
+                        <div className="mt-2 flex items-center gap-3 rounded-xl border border-emerald-900/60 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-400 lg:col-span-3">
                             <CheckSquare className="h-5 w-5 shrink-0" />
                             <span>{flash.success}</span>
                         </div>
                     )}
 
                     {/* Stats Counter Row */}
-                    <div className="lg:col-span-3 grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-4">
                         <div className="rounded-2xl border border-slate-800 bg-slate-900/30 p-5">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">My Projects</span>
-                            <h3 className="text-2xl font-bold text-white">{stats.total_projects}</h3>
+                            <span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                                My Projects
+                            </span>
+                            <h3 className="text-2xl font-bold text-white">
+                                {stats.total_projects}
+                            </h3>
                         </div>
 
                         <div className="rounded-2xl border border-slate-800 bg-slate-900/30 p-5">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Total Tasks</span>
-                            <h3 className="text-2xl font-bold text-white">{stats.total_tasks}</h3>
+                            <span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                                Total Tasks
+                            </span>
+                            <h3 className="text-2xl font-bold text-white">
+                                {stats.total_tasks}
+                            </h3>
                         </div>
 
                         <div className="rounded-2xl border border-slate-800 bg-slate-900/30 p-5">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Awaiting Sign-off</span>
-                            <h3 className="text-2xl font-bold text-amber-400">{stats.review_tasks}</h3>
+                            <span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                                Awaiting Sign-off
+                            </span>
+                            <h3 className="text-2xl font-bold text-amber-400">
+                                {stats.review_tasks}
+                            </h3>
                         </div>
 
                         <div className="rounded-2xl border border-slate-800 bg-slate-900/30 p-5">
-                            <span className="text-[10px] text-slate-500 font-semibold uppercase tracking-wider block mb-1">Completed & Approved</span>
-                            <h3 className="text-2xl font-bold text-emerald-400">{stats.approved_tasks}</h3>
+                            <span className="mb-1 block text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                                Completed & Approved
+                            </span>
+                            <h3 className="text-2xl font-bold text-emerald-400">
+                                {stats.approved_tasks}
+                            </h3>
                         </div>
                     </div>
 
                     {/* Left Columns: Tasks List */}
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="rounded-3xl border border-slate-800 bg-slate-950 overflow-hidden">
-                            <div className="p-6 border-b border-slate-800 bg-slate-900/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="space-y-6 lg:col-span-2">
+                        <div className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950">
+                            <div className="flex flex-col gap-4 border-b border-slate-800 bg-slate-900/20 p-6 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="text-lg font-bold text-white">Tasks Tracker</h3>
-                                    <p className="text-xs text-slate-500 mt-0.5">Click on tasks to update status, view uploaded materials and review comments.</p>
+                                    <h3 className="text-lg font-bold text-white">
+                                        Tasks Tracker
+                                    </h3>
+                                    <p className="mt-0.5 text-xs text-slate-500">
+                                        Click on tasks to update status, view
+                                        uploaded materials and review comments.
+                                    </p>
                                 </div>
                                 <div className="min-w-[180px]">
                                     <select
                                         value={selectedProject}
-                                        onChange={(e) => setSelectedProject(e.target.value)}
-                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2 px-3 text-xs text-white focus:border-emerald-500 focus:outline-none"
+                                        onChange={(e) =>
+                                            setSelectedProject(e.target.value)
+                                        }
+                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"
                                     >
-                                        <option value="all">All Projects</option>
+                                        <option value="all">
+                                            All Projects
+                                        </option>
                                         {projects.map((p) => (
-                                            <option key={p.id} value={p.id.toString()}>{p.name}</option>
+                                            <option
+                                                key={p.id}
+                                                value={p.id.toString()}
+                                            >
+                                                {p.name}
+                                            </option>
                                         ))}
                                     </select>
                                 </div>
@@ -301,21 +376,28 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
 
                             {filteredTasks.length === 0 ? (
                                 <div className="p-12 text-center text-slate-500">
-                                    <CheckCircle2 className="h-10 w-10 text-slate-700 mx-auto mb-3" />
-                                    <p className="text-sm">No tasks match the active filters.</p>
+                                    <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-slate-700" />
+                                    <p className="text-sm">
+                                        No tasks match the active filters.
+                                    </p>
                                 </div>
                             ) : (
                                 <div className="divide-y divide-slate-800/60">
                                     {filteredTasks.map((task) => (
-                                        <div key={task.id} className="p-5 flex items-center justify-between hover:bg-slate-900/20 transition-all">
+                                        <div
+                                            key={task.id}
+                                            className="flex items-center justify-between p-5 transition-all hover:bg-slate-900/20"
+                                        >
                                             <div>
-                                                <h4 className="font-bold text-white text-sm">{task.title}</h4>
-                                                <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                                                    <span className="text-[10px] font-semibold text-indigo-400 uppercase tracking-wider">
+                                                <h4 className="text-sm font-bold text-white">
+                                                    {task.title}
+                                                </h4>
+                                                <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                                                    <span className="text-[10px] font-semibold tracking-wider text-indigo-400 uppercase">
                                                         {task.project.name}
                                                     </span>
                                                     {task.due_date && (
-                                                        <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                                                        <span className="flex items-center gap-1 text-[10px] text-slate-500">
                                                             <Calendar className="h-3 w-3" />
                                                             {task.due_date}
                                                         </span>
@@ -324,13 +406,17 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                                             </div>
 
                                             <div className="flex items-center gap-4">
-                                                <span className={`text-[9px] font-bold border rounded-full px-2 py-0.5 ${getStatusColor(task.status)}`}>
-                                                    {task.status.replace('_', ' ').toUpperCase()}
+                                                <span
+                                                    className={`rounded-full border px-2 py-0.5 text-[9px] font-bold ${getStatusColor(task.status)}`}
+                                                >
+                                                    {task.status
+                                                        .replace('_', ' ')
+                                                        .toUpperCase()}
                                                 </span>
-                                                
+
                                                 <Link
                                                     href={`/client/tasks/${task.id}`}
-                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-850"
+                                                    className="hover:bg-slate-850 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
                                                 >
                                                     <ArrowRight className="h-4 w-4" />
                                                 </Link>
@@ -345,80 +431,131 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                     {/* Right Column: Create Task Panel */}
                     <div className="space-y-6">
                         <div className="rounded-3xl border border-slate-800 bg-slate-900/20 p-6 backdrop-blur-xl">
-                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
                                 <PlusCircle className="h-5 w-5 text-emerald-400" />
                                 Create New Task
                             </h3>
 
                             {projects.length === 0 ? (
-                                <div className="p-4 rounded-xl border border-slate-800 bg-slate-950/40 text-center text-xs text-slate-500">
-                                    <p>You must register a project before you can create tasks.</p>
-                                    <Link href="/client/projects" className="text-emerald-400 underline mt-2 block font-semibold">
+                                <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 text-center text-xs text-slate-500">
+                                    <p>
+                                        You must register a project before you
+                                        can create tasks.
+                                    </p>
+                                    <Link
+                                        href="/client/projects"
+                                        className="mt-2 block font-semibold text-emerald-400 underline"
+                                    >
                                         Register Project
                                     </Link>
                                 </div>
                             ) : (
-                                <form onSubmit={handleCreateTask} className="space-y-4">
+                                <form
+                                    onSubmit={handleCreateTask}
+                                    className="space-y-4"
+                                >
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="project_id">
+                                        <label
+                                            className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                            htmlFor="project_id"
+                                        >
                                             Select Project
                                         </label>
                                         <select
                                             id="project_id"
                                             value={taskForm.data.project_id}
-                                            onChange={(e) => taskForm.setData('project_id', e.target.value)}
-                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 px-3.5 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                            onChange={(e) =>
+                                                taskForm.setData(
+                                                    'project_id',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-white transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                                             required
                                         >
-                                            <option value="">Choose a Project...</option>
+                                            <option value="">
+                                                Choose a Project...
+                                            </option>
                                             {projects.map((p) => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
+                                                <option key={p.id} value={p.id}>
+                                                    {p.name}
+                                                </option>
                                             ))}
                                         </select>
                                         {taskForm.errors.project_id && (
-                                            <p className="text-xs text-rose-500 mt-1">{taskForm.errors.project_id}</p>
+                                            <p className="mt-1 text-xs text-rose-500">
+                                                {taskForm.errors.project_id}
+                                            </p>
                                         )}
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="title">
+                                        <label
+                                            className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                            htmlFor="title"
+                                        >
                                             Task Title
                                         </label>
                                         <input
                                             id="title"
                                             type="text"
                                             value={taskForm.data.title}
-                                            onChange={(e) => taskForm.setData('title', e.target.value)}
-                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 px-3.5 text-xs text-white placeholder-slate-600 transition-colors focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                            onChange={(e) =>
+                                                taskForm.setData(
+                                                    'title',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-600 transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                                             placeholder="Build UI mockup"
                                             required
                                         />
                                         {taskForm.errors.title && (
-                                            <p className="text-xs text-rose-500 mt-1">{taskForm.errors.title}</p>
+                                            <p className="mt-1 text-xs text-rose-500">
+                                                {taskForm.errors.title}
+                                            </p>
                                         )}
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="description">
+                                        <label
+                                            className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                            htmlFor="description"
+                                        >
                                             Description
                                         </label>
                                         <RichTextEditor
                                             value={taskForm.data.description}
-                                            onChange={(val) => taskForm.setData('description', val)}
+                                            onChange={(val) =>
+                                                taskForm.setData(
+                                                    'description',
+                                                    val,
+                                                )
+                                            }
                                         />
                                     </div>
 
                                     <div>
-                                        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="due_date">
+                                        <label
+                                            className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                            htmlFor="due_date"
+                                        >
                                             Due Date
                                         </label>
                                         <input
                                             id="due_date"
                                             type="date"
                                             value={taskForm.data.due_date}
-                                            onChange={(e) => taskForm.setData('due_date', e.target.value)}
-                                            onClick={(e) => e.currentTarget.showPicker?.()}
-                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 px-3.5 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 [color-scheme:dark]"
+                                            onChange={(e) =>
+                                                taskForm.setData(
+                                                    'due_date',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            onClick={(e) =>
+                                                e.currentTarget.showPicker?.()
+                                            }
+                                            className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-xs text-white [color-scheme:dark] transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none"
                                         />
                                     </div>
 
@@ -427,33 +564,37 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                                         disabled={taskForm.processing}
                                         className="inline-flex w-full items-center justify-center rounded-xl bg-emerald-600 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/20 transition-all duration-200 hover:bg-emerald-500 hover:shadow-emerald-500/30 disabled:opacity-50"
                                     >
-                                        {taskForm.processing ? 'Creating...' : 'Create Task'}
+                                        {taskForm.processing
+                                            ? 'Creating...'
+                                            : 'Create Task'}
                                     </button>
                                 </form>
                             )}
                         </div>
                     </div>
-
                 </main>
             </div>
 
             {/* Notifications Drawer */}
             {showNotifications && (
                 <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/80 backdrop-blur-sm transition-all duration-300">
-                    <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 flex flex-col h-full shadow-2xl overflow-y-auto">
-                        <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+                    <div className="flex h-full w-full max-w-md flex-col overflow-y-auto border-l border-slate-800 bg-slate-900 p-6 shadow-2xl">
+                        <div className="mb-6 flex items-center justify-between border-b border-slate-800 pb-4">
                             <div className="flex items-center gap-2">
                                 <Bell className="h-5 w-5 text-emerald-400" />
-                                <h3 className="text-lg font-bold text-white">Workspace Alerts</h3>
+                                <h3 className="text-lg font-bold text-white">
+                                    Workspace Alerts
+                                </h3>
                                 {auth.client.unread_notifications_count > 0 && (
-                                    <span className="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                                        {auth.client.unread_notifications_count} New
+                                    <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                                        {auth.client.unread_notifications_count}{' '}
+                                        New
                                     </span>
                                 )}
                             </div>
-                            <button 
-                                onClick={() => setShowNotifications(false)} 
-                                className="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-350 hover:text-white px-3 py-1.5 rounded-lg transition-all"
+                            <button
+                                onClick={() => setShowNotifications(false)}
+                                className="text-slate-350 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold transition-all hover:bg-slate-700 hover:text-white"
                             >
                                 Close
                             </button>
@@ -461,9 +602,9 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
 
                         {auth.client.notifications.length > 0 && (
                             <div className="mb-4 flex justify-end">
-                                <button 
+                                <button
                                     onClick={handleMarkAllRead}
-                                    className="text-xs font-bold text-emerald-400 hover:text-emerald-350 flex items-center gap-1.5"
+                                    className="hover:text-emerald-350 flex items-center gap-1.5 text-xs font-bold text-emerald-400"
                                 >
                                     <Check className="h-4 w-4" />
                                     Mark all as read
@@ -473,38 +614,55 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
 
                         <div className="flex-1 space-y-4 overflow-y-auto pr-1">
                             {auth.client.notifications.map((n) => (
-                                <div 
-                                    key={n.id} 
-                                    className={`p-4 rounded-xl border transition-all duration-200 ${
-                                        !n.read_at 
-                                            ? 'bg-emerald-950/20 border-emerald-900/40 hover:border-emerald-800/60' 
-                                            : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700/80'
+                                <div
+                                    key={n.id}
+                                    className={`rounded-xl border p-4 transition-all duration-200 ${
+                                        !n.read_at
+                                            ? 'border-emerald-900/40 bg-emerald-950/20 hover:border-emerald-800/60'
+                                            : 'border-slate-800/80 bg-slate-950/40 hover:border-slate-700/80'
                                     }`}
                                 >
-                                    <div className="flex justify-between items-start gap-2 mb-1.5">
-                                        <h4 className="font-bold text-xs text-white leading-tight">{n.title}</h4>
+                                    <div className="mb-1.5 flex items-start justify-between gap-2">
+                                        <h4 className="text-xs leading-tight font-bold text-white">
+                                            {n.title}
+                                        </h4>
                                         {!n.read_at && (
-                                            <button 
-                                                onClick={() => handleMarkRead(n.id)}
-                                                className="text-[10px] font-semibold text-emerald-400 hover:text-white shrink-0"
+                                            <button
+                                                onClick={() =>
+                                                    handleMarkRead(n.id)
+                                                }
+                                                className="shrink-0 text-[10px] font-semibold text-emerald-400 hover:text-white"
                                                 title="Mark read"
                                             >
                                                 Mark read
                                             </button>
                                         )}
                                     </div>
-                                    <p className="text-[11px] text-slate-400 leading-relaxed mb-3">{n.message}</p>
-                                    
+                                    <p className="mb-3 text-[11px] leading-relaxed text-slate-400">
+                                        {n.message}
+                                    </p>
+
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[9px] text-slate-500 font-mono">
-                                            {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        <span className="font-mono text-[9px] text-slate-500">
+                                            {new Date(
+                                                n.created_at,
+                                            ).toLocaleTimeString([], {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                            })}
                                         </span>
                                         {n.task_id && (
-                                            <button 
-                                                onClick={() => handleNotificationClick(n.id, n.task_id)}
-                                                className="text-[10px] font-bold text-emerald-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                                            <button
+                                                onClick={() =>
+                                                    handleNotificationClick(
+                                                        n.id,
+                                                        n.task_id,
+                                                    )
+                                                }
+                                                className="flex cursor-pointer items-center gap-1 text-[10px] font-bold text-emerald-400 hover:text-white"
                                             >
-                                                View Task <ArrowRight className="h-3 w-3" />
+                                                View Task{' '}
+                                                <ArrowRight className="h-3 w-3" />
                                             </button>
                                         )}
                                     </div>
@@ -512,9 +670,11 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                             ))}
 
                             {auth.client.notifications.length === 0 && (
-                                <div className="text-center py-12 text-slate-500">
-                                    <Bell className="h-8 w-8 text-slate-850 mx-auto mb-2" />
-                                    <p className="text-xs">No notifications yet.</p>
+                                <div className="py-12 text-center text-slate-500">
+                                    <Bell className="text-slate-850 mx-auto mb-2 h-8 w-8" />
+                                    <p className="text-xs">
+                                        No notifications yet.
+                                    </p>
                                 </div>
                             )}
                         </div>
@@ -525,8 +685,8 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
             {/* Change Password Modal */}
             {showChangePassword && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm transition-all duration-300">
-                    <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl relative">
-                        <button 
+                    <div className="relative w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+                        <button
                             onClick={() => {
                                 setShowChangePassword(false);
                                 changePasswordForm.reset();
@@ -536,24 +696,36 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                         >
                             <X className="h-5 w-5" />
                         </button>
-                        
-                        <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
+
+                        <h3 className="mb-2 flex items-center gap-2 text-lg font-bold text-white">
                             <KeyRound className="h-5 w-5 text-emerald-400" />
                             Change Password
                         </h3>
-                        <p className="text-xs text-slate-500 mb-6">Update your account credentials. Minimum 8 characters required.</p>
+                        <p className="mb-6 text-xs text-slate-500">
+                            Update your account credentials. Minimum 8
+                            characters required.
+                        </p>
 
-                        <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
-                            {Object.keys(changePasswordForm.errors).length > 0 && (
-                                <div className="p-3 rounded-xl border border-rose-900/50 bg-rose-950/20 text-[11px] text-rose-400">
-                                    {Object.values(changePasswordForm.errors).map((err, idx) => (
+                        <form
+                            onSubmit={handleChangePasswordSubmit}
+                            className="space-y-4"
+                        >
+                            {Object.keys(changePasswordForm.errors).length >
+                                0 && (
+                                <div className="rounded-xl border border-rose-900/50 bg-rose-950/20 p-3 text-[11px] text-rose-400">
+                                    {Object.values(
+                                        changePasswordForm.errors,
+                                    ).map((err, idx) => (
                                         <p key={idx}>⚠️ {err}</p>
                                     ))}
                                 </div>
                             )}
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="current_password">
+                                <label
+                                    className="mb-1.5 block text-xs font-semibold text-slate-300"
+                                    htmlFor="current_password"
+                                >
                                     Current Password
                                 </label>
                                 <div className="relative">
@@ -563,16 +735,27 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                                     <input
                                         id="current_password"
                                         type="password"
-                                        value={changePasswordForm.data.current_password}
-                                        onChange={(e) => changePasswordForm.setData('current_password', e.target.value)}
-                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pl-9 pr-3 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
+                                        value={
+                                            changePasswordForm.data
+                                                .current_password
+                                        }
+                                        onChange={(e) =>
+                                            changePasswordForm.setData(
+                                                'current_password',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pr-3 pl-9 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
                                         required
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="new_password">
+                                <label
+                                    className="mb-1.5 block text-xs font-semibold text-slate-300"
+                                    htmlFor="new_password"
+                                >
                                     New Password
                                 </label>
                                 <div className="relative">
@@ -582,16 +765,26 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                                     <input
                                         id="new_password"
                                         type="password"
-                                        value={changePasswordForm.data.new_password}
-                                        onChange={(e) => changePasswordForm.setData('new_password', e.target.value)}
-                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pl-9 pr-3 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
+                                        value={
+                                            changePasswordForm.data.new_password
+                                        }
+                                        onChange={(e) =>
+                                            changePasswordForm.setData(
+                                                'new_password',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pr-3 pl-9 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
                                         required
                                     />
                                 </div>
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold text-slate-300 mb-1.5" htmlFor="new_password_confirmation">
+                                <label
+                                    className="mb-1.5 block text-xs font-semibold text-slate-300"
+                                    htmlFor="new_password_confirmation"
+                                >
                                     Confirm New Password
                                 </label>
                                 <div className="relative">
@@ -601,9 +794,17 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                                     <input
                                         id="new_password_confirmation"
                                         type="password"
-                                        value={changePasswordForm.data.new_password_confirmation}
-                                        onChange={(e) => changePasswordForm.setData('new_password_confirmation', e.target.value)}
-                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pl-9 pr-3 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
+                                        value={
+                                            changePasswordForm.data
+                                                .new_password_confirmation
+                                        }
+                                        onChange={(e) =>
+                                            changePasswordForm.setData(
+                                                'new_password_confirmation',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="block w-full rounded-xl border border-slate-800 bg-slate-950/80 py-2.5 pr-3 pl-9 text-xs text-white transition-colors focus:border-emerald-500 focus:outline-none"
                                         required
                                     />
                                 </div>
@@ -612,9 +813,11 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
                             <button
                                 type="submit"
                                 disabled={changePasswordForm.processing}
-                                className="w-full bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-xl text-xs font-bold text-white transition-all disabled:opacity-40"
+                                className="w-full rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white transition-all hover:bg-emerald-500 disabled:opacity-40"
                             >
-                                {changePasswordForm.processing ? 'Updating...' : 'Update Password'}
+                                {changePasswordForm.processing
+                                    ? 'Updating...'
+                                    : 'Update Password'}
                             </button>
                         </form>
                     </div>
