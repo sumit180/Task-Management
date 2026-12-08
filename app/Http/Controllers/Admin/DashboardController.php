@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Client;
+use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\TaskFeedback;
-use App\Models\Client;
+use App\Support\HtmlSanitizer;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use App\Mail\ActivityNotification;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -35,6 +38,7 @@ class DashboardController extends Controller
             if ($orderA === $orderB) {
                 return $a->priority <=> $b->priority;
             }
+
             return $orderA <=> $orderB;
         })->values();
 
@@ -79,28 +83,22 @@ class DashboardController extends Controller
         $task = Task::create([
             'project_id' => $request->project_id,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::clean($request->description),
             'status' => 'todo',
             'due_date' => $request->due_date,
         ]);
 
-        \App\Models\Notification::create([
+        Notification::create([
             'client_id' => $task->project->client_id,
             'title' => 'New Task Assigned',
-            'message' => 'Admin added a new task under project "' . $task->project->name . '": "' . $task->title . '".',
+            'message' => 'Admin added a new task under project "'.$task->project->name.'": "'.$task->title.'".',
             'task_id' => $task->id,
             'project_id' => $task->project_id,
         ]);
 
-        try {
-            Mail::to($task->project->client->email)->send(new ActivityNotification(
-                'New Task Assigned: ' . $task->title,
-                'Admin has added a new task under project "' . $task->project->name . '": "' . $task->title . '". Due Date: ' . ($task->due_date ?: 'N/A'),
-                url('/client/tasks/' . $task->id)
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on task store: ' . $e->getMessage());
-        }
+        Notify::mail($task->project->client?->email, 'New Task Assigned: '.$task->title,
+            'Admin has added a new task under project "'.$task->project->name.'": "'.$task->title.'". Due Date: '.($task->due_date ?: 'N/A'),
+            url('/client/tasks/'.$task->id));
 
         return back()->with('success', 'Task created successfully.');
     }
@@ -131,28 +129,22 @@ class DashboardController extends Controller
             'task_id' => $task->id,
             'sender_type' => 'admin',
             'sender_id' => Auth::guard('admin')->id(),
-            'message' => '⚙️ STATUS UPDATE: Admin changed task status from ' . strtoupper(str_replace('_', ' ', $oldStatus)) . ' to ' . strtoupper(str_replace('_', ' ', $newStatus)) . '.',
+            'message' => '⚙️ STATUS UPDATE: Admin changed task status from '.strtoupper(str_replace('_', ' ', $oldStatus)).' to '.strtoupper(str_replace('_', ' ', $newStatus)).'.',
         ]);
 
-        \App\Models\Notification::create([
+        Notification::create([
             'client_id' => $task->project->client_id,
             'title' => 'Task Status Updated',
-            'message' => 'Admin updated status of task "' . $task->title . '" to ' . strtoupper(str_replace('_', ' ', $newStatus)) . '.',
+            'message' => 'Admin updated status of task "'.$task->title.'" to '.strtoupper(str_replace('_', ' ', $newStatus)).'.',
             'task_id' => $task->id,
             'project_id' => $task->project_id,
         ]);
 
-        try {
-            Mail::to($task->project->client->email)->send(new ActivityNotification(
-                'Task Status Updated: ' . $task->title,
-                'Admin has updated the status of task "' . $task->title . '" to ' . strtoupper(str_replace('_', ' ', $newStatus)) . '.',
-                url('/client/tasks/' . $task->id)
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on status update: ' . $e->getMessage());
-        }
+        Notify::mail($task->project->client?->email, 'Task Status Updated: '.$task->title,
+            'Admin has updated the status of task "'.$task->title.'" to '.strtoupper(str_replace('_', ' ', $newStatus)).'.',
+            url('/client/tasks/'.$task->id));
 
-        return back()->with('success', 'Task status updated to ' . strtoupper(str_replace('_', ' ', $newStatus)));
+        return back()->with('success', 'Task status updated to '.strtoupper(str_replace('_', ' ', $newStatus)));
     }
 
     public function uploadAttachment(Request $request, Task $task)
@@ -164,11 +156,11 @@ class DashboardController extends Controller
         $file = $request->file('file');
         $fileName = $file->getClientOriginalName();
         $extension = $file->getClientOriginalExtension();
-        
+
         $fileType = in_array(strtolower($extension), ['mp4', 'mov', 'avi']) ? 'video' : 'image';
-        
+
         // Save file to storage/app/public/attachments
-        $path = $file->store('attachments', 'public');
+        $path = $file->store('attachments', 'local');
 
         $attachment = TaskAttachment::create([
             'task_id' => $task->id,
@@ -178,23 +170,17 @@ class DashboardController extends Controller
             'uploaded_by' => 'admin',
         ]);
 
-        \App\Models\Notification::create([
+        Notification::create([
             'client_id' => $task->project->client_id,
             'title' => 'New Attachment Uploaded',
-            'message' => 'Admin uploaded a new file: "' . $fileName . '" for task: "' . $task->title . '".',
+            'message' => 'Admin uploaded a new file: "'.$fileName.'" for task: "'.$task->title.'".',
             'task_id' => $task->id,
             'project_id' => $task->project_id,
         ]);
 
-        try {
-            Mail::to($task->project->client->email)->send(new ActivityNotification(
-                'New Attachment Uploaded: ' . $task->title,
-                'Admin has uploaded a new file "' . $fileName . '" for task "' . $task->title . '".',
-                url('/client/tasks/' . $task->id)
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on attachment upload: ' . $e->getMessage());
-        }
+        Notify::mail($task->project->client?->email, 'New Attachment Uploaded: '.$task->title,
+            'Admin has uploaded a new file "'.$fileName.'" for task "'.$task->title.'".',
+            url('/client/tasks/'.$task->id));
 
         return back()->with('success', 'Attachment uploaded successfully.');
     }
@@ -208,7 +194,7 @@ class DashboardController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('feedback_images', 'public');
+            $imagePath = $request->file('image')->store('feedback_images', 'local');
         }
 
         TaskFeedback::create([
@@ -219,14 +205,14 @@ class DashboardController extends Controller
             'image_path' => $imagePath,
         ]);
 
-        $notifMsg = 'Admin commented on task: "' . $task->title . '"';
+        $notifMsg = 'Admin commented on task: "'.$task->title.'"';
         if ($request->message) {
-            $notifMsg .= ' — "' . \Illuminate\Support\Str::limit($request->message, 60) . '"';
+            $notifMsg .= ' — "'.Str::limit($request->message, 60).'"';
         } else {
             $notifMsg .= ' — [Shared an image]';
         }
 
-        \App\Models\Notification::create([
+        Notification::create([
             'client_id' => $task->project->client_id,
             'title' => 'New Comment from Admin',
             'message' => $notifMsg,
@@ -237,15 +223,17 @@ class DashboardController extends Controller
         return back()->with('success', 'Feedback comment added.');
     }
 
-    public function markNotificationRead(\App\Models\Notification $notification)
+    public function markNotificationRead(Notification $notification)
     {
         $notification->update(['read_at' => now()]);
+
         return back();
     }
 
     public function markAllNotificationsRead()
     {
-        \App\Models\Notification::whereNull('read_at')->update(['read_at' => now()]);
+        Notification::whereNull('read_at')->update(['read_at' => now()]);
+
         return back();
     }
 
@@ -257,7 +245,7 @@ class DashboardController extends Controller
         ]);
 
         $admin = Auth::guard('admin')->user();
-        
+
         $admin->update([
             'password' => Hash::make($request->new_password),
         ]);
@@ -275,43 +263,44 @@ class DashboardController extends Controller
 
         $status = $request->status;
 
-        foreach ($request->task_ids as $index => $id) {
-            $task = Task::find($id);
-            $oldStatus = $task->status;
+        $tasks = Task::with('project.client')->whereIn('id', $request->task_ids)->get()->keyBy('id');
 
-            $task->update([
-                'status' => $status,
-                'priority' => $index,
-            ]);
+        DB::transaction(function () use ($request, $status, $tasks) {
+            foreach (array_values($request->task_ids) as $index => $id) {
+                $task = $tasks->get($id);
+                if (! $task) {
+                    continue; // deleted (trashed) task: skip instead of crashing
+                }
+                $oldStatus = $task->status;
 
-            // If status changed, log feedback comment, create notification, and send email alert
-            if ($oldStatus !== $status) {
-                TaskFeedback::create([
-                    'task_id' => $task->id,
-                    'sender_type' => 'admin',
-                    'sender_id' => Auth::guard('admin')->id(),
-                    'message' => '⚙️ STATUS UPDATE: Admin changed task status from ' . strtoupper(str_replace('_', ' ', $oldStatus)) . ' to ' . strtoupper(str_replace('_', ' ', $status)) . '.',
+                $task->update([
+                    'status' => $status,
+                    'priority' => $index,
                 ]);
 
-                \App\Models\Notification::create([
-                    'client_id' => $task->project->client_id,
-                    'title' => 'Task Status Updated',
-                    'message' => 'Admin updated status of task "' . $task->title . '" to ' . strtoupper(str_replace('_', ' ', $status)) . '.',
-                    'task_id' => $task->id,
-                    'project_id' => $task->project_id,
-                ]);
+                // If status changed, log feedback comment, create notification, and send email alert
+                if ($oldStatus !== $status) {
+                    TaskFeedback::create([
+                        'task_id' => $task->id,
+                        'sender_type' => 'admin',
+                        'sender_id' => Auth::guard('admin')->id(),
+                        'message' => '⚙️ STATUS UPDATE: Admin changed task status from '.strtoupper(str_replace('_', ' ', $oldStatus)).' to '.strtoupper(str_replace('_', ' ', $status)).'.',
+                    ]);
 
-                try {
-                    Mail::to($task->project->client->email)->send(new ActivityNotification(
-                        'Task Status Updated: ' . $task->title,
-                        'Admin has updated the status of task "' . $task->title . '" to ' . strtoupper(str_replace('_', ' ', $status)) . '.',
-                        url('/client/tasks/' . $task->id)
-                    ));
-                } catch (\Exception $e) {
-                    \Illuminate\Support\Facades\Log::error('Mail failure on reorder status update: ' . $e->getMessage());
+                    Notification::create([
+                        'client_id' => $task->project->client_id,
+                        'title' => 'Task Status Updated',
+                        'message' => 'Admin updated status of task "'.$task->title.'" to '.strtoupper(str_replace('_', ' ', $status)).'.',
+                        'task_id' => $task->id,
+                        'project_id' => $task->project_id,
+                    ]);
+
+                    Notify::mail($task->project->client?->email, 'Task Status Updated: '.$task->title,
+                        'Admin has updated the status of task "'.$task->title.'" to '.strtoupper(str_replace('_', ' ', $status)).'.',
+                        url('/client/tasks/'.$task->id));
                 }
             }
-        }
+        });
 
         return back()->with('success', 'Tasks reordered successfully.');
     }
@@ -319,12 +308,14 @@ class DashboardController extends Controller
     public function hideTask(Task $task)
     {
         $task->update(['is_hidden' => true]);
+
         return back()->with('success', 'Task hidden successfully.');
     }
 
     public function restoreTask(Task $task)
     {
         $task->update(['is_hidden' => false]);
+
         return back()->with('success', 'Task restored successfully.');
     }
 
@@ -340,7 +331,7 @@ class DashboardController extends Controller
         $task->update([
             'project_id' => $request->project_id,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::clean($request->description),
             'due_date' => $request->due_date,
         ]);
 
@@ -350,6 +341,7 @@ class DashboardController extends Controller
     public function destroyTask(Task $task)
     {
         $task->delete();
+
         return back()->with('success', 'Task temporarily deleted successfully.');
     }
 
@@ -357,6 +349,7 @@ class DashboardController extends Controller
     {
         $task = Task::onlyTrashed()->findOrFail($id);
         $task->restore();
+
         return back()->with('success', 'Task restored successfully.');
     }
 }

@@ -22,7 +22,7 @@ class TaskConversation extends Model
 
     public function getImageUrlAttribute()
     {
-        return $this->image_path ? \Illuminate\Support\Facades\Storage::url($this->image_path) : null;
+        return $this->image_path ? route('files.conversation', $this->id) : null;
     }
 
     public function task()

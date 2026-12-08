@@ -1,22 +1,23 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\Auth\LoginController as AdminLoginController;
-use App\Http\Controllers\Client\Auth\LoginController as ClientLoginController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\StaffController as AdminStaffController;
+use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Client\Auth\LoginController as ClientLoginController;
 use App\Http\Controllers\Client\DashboardController as ClientDashboardController;
 use App\Http\Controllers\Client\ProjectController as ClientProjectController;
 use App\Http\Controllers\Client\TaskController as ClientTaskController;
-use App\Http\Controllers\Admin\ProjectController as AdminProjectController;
-use App\Http\Controllers\Admin\StaffController as AdminStaffController;
+use App\Http\Controllers\FileController;
 use App\Http\Controllers\Staff\Auth\LoginController as StaffLoginController;
-use App\Http\Controllers\Staff\ManagerDashboardController;
-use App\Http\Controllers\Staff\ManagerTaskController;
 use App\Http\Controllers\Staff\EmployeeDashboardController;
 use App\Http\Controllers\Staff\EmployeeTaskController;
-
-use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Staff\ManagerDashboardController;
+use App\Http\Controllers\Staff\ManagerTaskController;
+use Illuminate\Support\Facades\Route;
 
 // Public Route
 Route::inertia('/', 'welcome')->name('home');
@@ -24,27 +25,28 @@ Route::inertia('/', 'welcome')->name('home');
 // Forgot & Reset Password Routes
 Route::get('/{guard}/forgot-password', [PasswordResetController::class, 'showForgotPasswordForm'])
     ->name('password.request')
-    ->where('guard', 'admin|client');
+    ->where('guard', 'admin|client|staff');
 Route::post('/{guard}/forgot-password', [PasswordResetController::class, 'sendResetOtp'])
-    ->where('guard', 'admin|client');
+    ->middleware('throttle:otp-send')
+    ->where('guard', 'admin|client|staff');
 Route::get('/{guard}/reset-password', [PasswordResetController::class, 'showResetPasswordForm'])
     ->name('password.reset')
-    ->where('guard', 'admin|client');
+    ->where('guard', 'admin|client|staff');
 Route::post('/{guard}/reset-password', [PasswordResetController::class, 'resetPassword'])
-    ->where('guard', 'admin|client');
-
+    ->middleware('throttle:otp-verify')
+    ->where('guard', 'admin|client|staff');
 
 // Admin Auth Routes
 Route::middleware('guest:admin')->group(function () {
     Route::get('/admin/login', [AdminLoginController::class, 'showLoginForm'])->name('admin.login');
-    Route::post('/admin/login', [AdminLoginController::class, 'login']);
+    Route::post('/admin/login', [AdminLoginController::class, 'login'])->middleware('throttle:login');
 });
 
 // Admin Protected Routes
 Route::middleware('auth:admin')->group(function () {
     Route::post('/admin/logout', [AdminLoginController::class, 'logout'])->name('admin.logout');
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-    
+
     // Client management
     Route::get('/admin/clients', [AdminClientController::class, 'index'])->name('admin.clients');
     Route::post('/admin/clients', [AdminClientController::class, 'store'])->name('admin.clients.store');
@@ -58,6 +60,10 @@ Route::middleware('auth:admin')->group(function () {
     Route::put('/admin/staff/{staff}', [AdminStaffController::class, 'update'])->name('admin.staff.update');
     Route::delete('/admin/staff/{staff}', [AdminStaffController::class, 'destroy'])->name('admin.staff.destroy');
     Route::post('/admin/staff/{id}/restore', [AdminStaffController::class, 'restore'])->name('admin.staff.restore');
+
+    // Reports
+    Route::get('/admin/reports', [AdminReportController::class, 'index'])->name('admin.reports');
+    Route::get('/admin/reports/export', [AdminReportController::class, 'export'])->name('admin.reports.export');
 
     // Project management
     Route::get('/admin/projects', [AdminProjectController::class, 'index'])->name('admin.projects');
@@ -92,14 +98,14 @@ Route::middleware('auth:admin')->group(function () {
 // Client Auth Routes
 Route::middleware('guest:client')->group(function () {
     Route::get('/client/login', [ClientLoginController::class, 'showLoginForm'])->name('client.login');
-    Route::post('/client/login', [ClientLoginController::class, 'login']);
+    Route::post('/client/login', [ClientLoginController::class, 'login'])->middleware('throttle:login');
 });
 
 // Client Protected Routes
 Route::middleware('auth:client')->group(function () {
     Route::post('/client/logout', [ClientLoginController::class, 'logout'])->name('client.logout');
     Route::get('/client/dashboard', [ClientDashboardController::class, 'index'])->name('client.dashboard');
-    
+
     // Project management
     Route::get('/client/projects', [ClientProjectController::class, 'index'])->name('client.projects');
     Route::post('/client/projects', [ClientProjectController::class, 'store'])->name('client.projects.store');
@@ -122,7 +128,7 @@ Route::middleware('auth:client')->group(function () {
 // Staff Auth Routes (project managers & employees)
 Route::middleware('guest:staff')->group(function () {
     Route::get('/staff/login', [StaffLoginController::class, 'showLoginForm'])->name('staff.login');
-    Route::post('/staff/login', [StaffLoginController::class, 'login']);
+    Route::post('/staff/login', [StaffLoginController::class, 'login'])->middleware('throttle:login');
 });
 
 Route::middleware('auth:staff')->group(function () {
@@ -152,4 +158,11 @@ Route::middleware(['auth:staff', 'staff.role:employee'])->group(function () {
     Route::get('/employee/tasks/{task}', [EmployeeTaskController::class, 'show'])->name('employee.tasks.show');
     Route::patch('/employee/tasks/{task}/status', [EmployeeTaskController::class, 'updateStatus'])->name('employee.tasks.status');
     Route::post('/employee/tasks/{task}/messages', [EmployeeTaskController::class, 'addMessage'])->name('employee.tasks.message');
+});
+
+// Uploaded files: served only to logged-in users who can see the task
+Route::middleware('auth:admin,client,staff')->group(function () {
+    Route::get('/files/attachments/{attachment}', [FileController::class, 'attachment'])->name('files.attachment');
+    Route::get('/files/feedback/{feedback}', [FileController::class, 'feedbackImage'])->name('files.feedback');
+    Route::get('/files/conversations/{conversation}', [FileController::class, 'conversationImage'])->name('files.conversation');
 });

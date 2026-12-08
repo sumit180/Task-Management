@@ -98,13 +98,13 @@ export default function ClientDashboard({ projects, tasks, stats, auth, flash }:
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['tasks', 'stats', 'auth'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [isLoggingOut]);

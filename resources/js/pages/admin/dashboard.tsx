@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import CGLogo from '@/components/cg-logo';
 import RichTextEditor from '@/components/rich-text-editor';
@@ -24,8 +25,7 @@ import {
     Trash2,
     Edit2,
     RotateCcw,
-    X
-} from 'lucide-react';
+    X, BarChart3 } from 'lucide-react';
 import { FormEvent, useState, useEffect } from 'react';
 
 interface Client {
@@ -220,13 +220,13 @@ export default function AdminDashboard({ projects, tasks, trashedTasks = [], cli
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['tasks', 'trashedTasks', 'stats', 'auth'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [isLoggingOut]);
@@ -352,6 +352,13 @@ export default function AdminDashboard({ projects, tasks, trashedTasks = [], cli
                             >
                                 <Users className="h-5 w-5" />
                                 Team Staff
+                            </Link>
+                            <Link
+                                href="/admin/reports"
+                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all text-sm"
+                            >
+                                <BarChart3 className="h-5 w-5" />
+                                Reports
                             </Link>
                         </nav>
                     </div>
@@ -1308,7 +1315,7 @@ export default function AdminDashboard({ projects, tasks, trashedTasks = [], cli
                         <div className="max-h-[60vh] overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
                             <div 
                                 className="prose prose-invert prose-xs text-xs text-slate-300 max-w-none leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: viewingDescription }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(viewingDescription) }}
                             />
                         </div>
                     </div>

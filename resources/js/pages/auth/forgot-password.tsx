@@ -4,7 +4,7 @@ import { Mail, ArrowLeft, KeyRound } from 'lucide-react';
 import { FormEvent } from 'react';
 
 interface ForgotPasswordProps {
-    guard: 'admin' | 'client';
+    guard: 'admin' | 'client' | 'staff';
 }
 
 export default function ForgotPassword({ guard }: ForgotPasswordProps) {

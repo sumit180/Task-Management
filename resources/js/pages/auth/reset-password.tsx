@@ -4,7 +4,7 @@ import { Mail, Lock, ShieldAlert, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { FormEvent, useState, useEffect } from 'react';
 
 interface ResetPasswordProps {
-    guard: 'admin' | 'client';
+    guard: 'admin' | 'client' | 'staff';
     email: string;
     flash?: {
         success?: string;

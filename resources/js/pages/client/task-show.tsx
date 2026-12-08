@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import CGLogo from '@/components/cg-logo';
 import RichTextEditor from '@/components/rich-text-editor';
@@ -42,7 +43,7 @@ interface Attachment {
 interface Feedback {
     id: number;
     message: string;
-    sender_type: 'admin' | 'client';
+    sender_type: 'admin' | 'client' | 'staff';
     sender?: {
         name: string;
     } | null;
@@ -181,13 +182,13 @@ export default function ClientTaskShow({ task, auth, flash }: TaskShowProps) {
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['task', 'auth'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [task.id, isLoggingOut]);
@@ -508,7 +509,7 @@ export default function ClientTaskShow({ task, auth, flash }: TaskShowProps) {
                                         <div className="relative">
                                             <div 
                                                 className="prose prose-invert prose-xs text-slate-300 max-w-none max-h-[140px] overflow-hidden" 
-                                                dangerouslySetInnerHTML={{ __html: task.description }} 
+                                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(task.description) }} 
                                             />
                                             <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-slate-950 to-transparent pointer-events-none" />
                                             <div className="flex justify-center mt-2 relative z-10">
@@ -524,7 +525,7 @@ export default function ClientTaskShow({ task, auth, flash }: TaskShowProps) {
                                     ) : (
                                         <div 
                                             className="prose prose-invert prose-xs text-slate-300 max-w-none" 
-                                            dangerouslySetInnerHTML={{ __html: task.description }} 
+                                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(task.description) }} 
                                         />
                                     )
                                 ) : (
@@ -857,7 +858,7 @@ export default function ClientTaskShow({ task, auth, flash }: TaskShowProps) {
                         <div className="max-h-[60vh] overflow-y-auto pr-1.5 scrollbar-thin scrollbar-thumb-slate-800 scrollbar-track-transparent">
                             <div 
                                 className="prose prose-invert prose-xs text-xs text-slate-300 max-w-none leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: task.description }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(task.description) }}
                             />
                         </div>
                     </div>

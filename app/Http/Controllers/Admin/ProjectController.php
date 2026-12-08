@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Project;
 use App\Models\Client;
+use App\Models\Notification;
+use App\Models\Project;
+use App\Models\Staff;
+use App\Support\Notify;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\ActivityNotification;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ProjectController extends Controller
@@ -27,7 +29,7 @@ class ProjectController extends Controller
 
         $clients = Client::orderBy('name', 'asc')->get();
 
-        $managers = \App\Models\Staff::where('role', 'project_manager')
+        $managers = Staff::where('role', 'project_manager')
             ->orderBy('name', 'asc')
             ->get();
 
@@ -43,7 +45,7 @@ class ProjectController extends Controller
     {
         $request->validate([
             'client_id' => ['required', 'exists:clients,id'],
-            'project_manager_id' => ['nullable', 'exists:staff,id'],
+            'project_manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
         ]);
@@ -60,22 +62,16 @@ class ProjectController extends Controller
             $this->notifyManagerOfAssignment($project);
         }
 
-        \App\Models\Notification::create([
+        Notification::create([
             'client_id' => $project->client_id,
             'title' => 'New Project Assigned',
-            'message' => 'Admin created a new project: "' . $project->name . '".',
+            'message' => 'Admin created a new project: "'.$project->name.'".',
             'project_id' => $project->id,
         ]);
 
-        try {
-            Mail::to($project->client->email)->send(new ActivityNotification(
-                'New Project Assigned: ' . $project->name,
-                'Admin has created a new project for you: "' . $project->name . '". Description: ' . ($project->description ?: 'N/A'),
-                url('/client/projects')
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on project store: ' . $e->getMessage());
-        }
+        Notify::mail($project->client?->email, 'New Project Assigned: '.$project->name,
+            'Admin has created a new project for you: "'.$project->name.'". Description: '.(strip_tags((string) $project->description) ?: 'N/A'),
+            url('/client/projects'));
 
         return back()->with('success', 'Project created successfully.');
     }
@@ -84,7 +80,7 @@ class ProjectController extends Controller
     {
         $request->validate([
             'client_id' => ['required', 'exists:clients,id'],
-            'project_manager_id' => ['nullable', 'exists:staff,id'],
+            'project_manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'status' => ['required', 'in:active,completed'],
@@ -114,20 +110,15 @@ class ProjectController extends Controller
             return;
         }
 
-        try {
-            Mail::to($manager->email)->send(new ActivityNotification(
-                'Project Assigned to You: ' . $project->name,
-                'Admin has assigned the project "' . $project->name . '" to you as Project Manager. Description: ' . ($project->description ?: 'N/A'),
-                url('/manager/dashboard')
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on manager assignment: ' . $e->getMessage());
-        }
+        Notify::mail($manager->email, 'Project Assigned to You: '.$project->name,
+            'Admin has assigned the project "'.$project->name.'" to you as Project Manager. Description: '.(strip_tags((string) $project->description) ?: 'N/A'),
+            url('/manager/dashboard'));
     }
 
     public function destroy(Project $project)
     {
         $project->delete();
+
         return back()->with('success', 'Project temporarily deleted successfully.');
     }
 
@@ -135,6 +126,7 @@ class ProjectController extends Controller
     {
         $project = Project::onlyTrashed()->findOrFail($id);
         $project->restore();
+
         return back()->with('success', 'Project restored successfully.');
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Staff;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class StaffController extends Controller
@@ -41,7 +42,7 @@ class StaffController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:staff'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'in:project_manager,employee'],
-            'manager_id' => ['nullable', 'exists:staff,id'],
+            'manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
         ]);
 
         Staff::create([
@@ -60,10 +61,10 @@ class StaffController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:staff,email,' . $staff->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:staff,email,'.$staff->id],
             'password' => ['nullable', 'string', 'min:8'],
             'role' => ['required', 'in:project_manager,employee'],
-            'manager_id' => ['nullable', 'exists:staff,id'],
+            'manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
         ]);
 
         $data = [
@@ -85,6 +86,7 @@ class StaffController extends Controller
     public function destroy(Staff $staff)
     {
         $staff->delete();
+
         return redirect()->route('admin.staff')->with('success', 'Staff member temporarily deleted successfully.');
     }
 
@@ -92,6 +94,7 @@ class StaffController extends Controller
     {
         $staff = Staff::onlyTrashed()->findOrFail($id);
         $staff->restore();
+
         return redirect()->route('admin.staff')->with('success', 'Staff member restored successfully.');
     }
 }

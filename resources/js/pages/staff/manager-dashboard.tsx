@@ -98,13 +98,13 @@ export default function ManagerDashboard({ projects, tasks, employees, stats, au
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['tasks', 'stats', 'projects'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [isLoggingOut]);

@@ -20,8 +20,7 @@ import {
     CheckCircle2,
     Clock,
     Search,
-    ChevronDown
-} from 'lucide-react';
+    ChevronDown, BarChart3 } from 'lucide-react';
 import { FormEvent, useState, useEffect, useRef } from 'react';
 
 interface Client {
@@ -110,13 +109,13 @@ export default function AdminProjects({ projects, trashedProjects, clients, mana
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['projects', 'trashedProjects', 'auth'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [isLoggingOut]);
@@ -257,6 +256,13 @@ export default function AdminProjects({ projects, trashedProjects, clients, mana
                                 <Users className="h-5 w-5" />
                                 Team Staff
                             </Link>
+                            <Link
+                                href="/admin/reports"
+                                className="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white transition-all text-sm"
+                            >
+                                <BarChart3 className="h-5 w-5" />
+                                Reports
+                            </Link>
                         </nav>
                     </div>
 
@@ -388,7 +394,7 @@ export default function AdminProjects({ projects, trashedProjects, clients, mana
                                                 {clients
                                                     .filter(c => 
                                                         c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) || 
-                                                        c.company_name.toLowerCase().includes(clientSearchQuery.toLowerCase())
+                                                        (c.company_name ?? "").toLowerCase().includes(clientSearchQuery.toLowerCase())
                                                     )
                                                     .map(c => (
                                                         <button

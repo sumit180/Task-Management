@@ -3,19 +3,19 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
-use App\Mail\ActivityNotification;
 use App\Models\Task;
 use App\Models\TaskConversation;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class EmployeeTaskController extends Controller
 {
     private function authorizeTask(Task $task): void
     {
-        if ($task->assigned_staff_id !== Auth::guard('staff')->id()) {
+        if ((int) $task->assigned_staff_id !== (int) Auth::guard('staff')->id()) {
             abort(403, 'Unauthorized.');
         }
     }
@@ -44,15 +44,9 @@ class EmployeeTaskController extends Controller
 
         $manager = $task->project->projectManager;
         if ($manager) {
-            try {
-                Mail::to($manager->email)->send(new ActivityNotification(
-                    'Task Status Updated: ' . $task->title,
-                    'Employee "' . Auth::guard('staff')->user()->name . '" moved task "' . $task->title . '" to ' . str_replace('_', ' ', $request->status) . '.',
-                    url('/manager/tasks/' . $task->id)
-                ));
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Mail failure on employee status update: ' . $e->getMessage());
-            }
+            Notify::mail($manager->email, 'Task Status Updated: '.$task->title,
+                'Employee "'.Auth::guard('staff')->user()->name.'" moved task "'.$task->title.'" to '.str_replace('_', ' ', $request->status).'.',
+                url('/manager/tasks/'.$task->id));
         }
 
         return back()->with('success', 'Task status updated.');
@@ -69,7 +63,7 @@ class EmployeeTaskController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('conversation_images', 'public');
+            $imagePath = $request->file('image')->store('conversation_images', 'local');
         }
 
         TaskConversation::create([
@@ -81,15 +75,9 @@ class EmployeeTaskController extends Controller
 
         $manager = $task->project->projectManager;
         if ($manager) {
-            try {
-                Mail::to($manager->email)->send(new ActivityNotification(
-                    'New Message on Task: ' . $task->title,
-                    'Employee "' . Auth::guard('staff')->user()->name . '" sent a message on task "' . $task->title . '": ' . \Illuminate\Support\Str::limit($request->message ?: '[Shared an image]', 100),
-                    url('/manager/tasks/' . $task->id)
-                ));
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Mail failure on employee conversation: ' . $e->getMessage());
-            }
+            Notify::mail($manager->email, 'New Message on Task: '.$task->title,
+                'Employee "'.Auth::guard('staff')->user()->name.'" sent a message on task "'.$task->title.'": '.Str::limit($request->message ?: '[Shared an image]', 100),
+                url('/manager/tasks/'.$task->id));
         }
 
         return back()->with('success', 'Message sent.');

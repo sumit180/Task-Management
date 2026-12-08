@@ -3,23 +3,45 @@
 namespace App\Http\Controllers\Staff;
 
 use App\Http\Controllers\Controller;
-use App\Mail\ActivityNotification;
+use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Staff;
 use App\Models\Task;
 use App\Models\TaskConversation;
+use App\Models\TaskFeedback;
+use App\Support\HtmlSanitizer;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class ManagerTaskController extends Controller
 {
     private function authorizeTask(Task $task): void
     {
-        if ($task->project->project_manager_id !== Auth::guard('staff')->id()) {
+        if ((int) $task->project?->project_manager_id !== (int) Auth::guard('staff')->id()) {
             abort(403, 'Unauthorized.');
         }
+    }
+
+    /**
+     * Employees this manager may assign work to: their own team, plus
+     * employees that have no manager set yet.
+     */
+    private function assignableEmployees()
+    {
+        $managerId = Auth::guard('staff')->id();
+
+        return Staff::where('role', 'employee')
+            ->where(fn ($q) => $q->where('manager_id', $managerId)->orWhereNull('manager_id'))
+            ->orderBy('name', 'asc');
+    }
+
+    private function assignableEmployeeRule(): array
+    {
+        return ['nullable', Rule::in($this->assignableEmployees()->pluck('id')->all())];
     }
 
     public function store(Request $request)
@@ -31,8 +53,8 @@ class ManagerTaskController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'due_date' => ['nullable', 'date'],
-            'priority' => ['nullable', 'string'],
-            'assigned_staff_id' => ['nullable', 'exists:staff,id'],
+            'priority' => ['nullable', 'integer', 'min:0'],
+            'assigned_staff_id' => $this->assignableEmployeeRule(),
         ]);
 
         // Ensure project is assigned to this manager
@@ -43,17 +65,17 @@ class ManagerTaskController extends Controller
         $task = Task::create([
             'project_id' => $project->id,
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::clean($request->description),
             'status' => 'todo',
-            'priority' => $request->priority,
+            'priority' => (int) ($request->priority ?? 0),
             'due_date' => $request->due_date,
             'assigned_staff_id' => $request->assigned_staff_id,
             'created_by_staff_id' => $managerId,
         ]);
 
-        \App\Models\Notification::create([
+        Notification::create([
             'title' => 'New Task Created by Project Manager',
-            'message' => 'Project Manager "' . Auth::guard('staff')->user()->name . '" added a new task: "' . $task->title . '" under project: ' . $project->name,
+            'message' => 'Project Manager "'.Auth::guard('staff')->user()->name.'" added a new task: "'.$task->title.'" under project: '.$project->name,
             'task_id' => $task->id,
             'project_id' => $project->id,
         ]);
@@ -71,9 +93,7 @@ class ManagerTaskController extends Controller
 
         $task->load(['project.client', 'attachments', 'assignedStaff', 'conversations.sender']);
 
-        $employees = Staff::where('role', 'employee')
-            ->orderBy('name', 'asc')
-            ->get();
+        $employees = $this->assignableEmployees()->get();
 
         return Inertia::render('staff/manager-task-show', [
             'task' => $task,
@@ -89,14 +109,14 @@ class ManagerTaskController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'due_date' => ['nullable', 'date'],
-            'priority' => ['nullable', 'string'],
+            'priority' => ['nullable', 'integer', 'min:0'],
         ]);
 
         $task->update([
             'title' => $request->title,
-            'description' => $request->description,
+            'description' => HtmlSanitizer::clean($request->description),
             'due_date' => $request->due_date,
-            'priority' => $request->priority,
+            'priority' => (int) ($request->priority ?? $task->priority ?? 0),
         ]);
 
         return back()->with('success', 'Task updated successfully.');
@@ -107,14 +127,8 @@ class ManagerTaskController extends Controller
         $this->authorizeTask($task);
 
         $request->validate([
-            'assigned_staff_id' => ['nullable', 'exists:staff,id'],
+            'assigned_staff_id' => $this->assignableEmployeeRule(),
         ]);
-
-        if ($request->assigned_staff_id) {
-            $employee = Staff::where('id', $request->assigned_staff_id)
-                ->where('role', 'employee')
-                ->firstOrFail();
-        }
 
         $changed = (int) $request->assigned_staff_id !== (int) $task->assigned_staff_id;
 
@@ -133,18 +147,52 @@ class ManagerTaskController extends Controller
     {
         $this->authorizeTask($task);
 
+        // Only the client (or admin) can approve a task; the manager sends it for review.
         $request->validate([
-            'status' => ['required', 'in:todo,in_progress,review,approved'],
+            'status' => ['required', 'in:todo,in_progress,review'],
         ]);
 
-        $task->update(['status' => $request->status]);
+        $oldStatus = $task->status;
+        $newStatus = $request->status;
+        $managerName = Auth::guard('staff')->user()->name;
+        $label = strtoupper(str_replace('_', ' ', $newStatus));
 
-        \App\Models\Notification::create([
+        if ($oldStatus === $newStatus) {
+            return back()->with('success', 'Task status unchanged.');
+        }
+
+        $task->update(['status' => $newStatus]);
+
+        // Visible in the client's task history, like admin status changes.
+        TaskFeedback::create([
+            'task_id' => $task->id,
+            'sender_type' => 'staff',
+            'sender_id' => Auth::guard('staff')->id(),
+            'message' => '⚙️ STATUS UPDATE: Project Manager changed task status from '.strtoupper(str_replace('_', ' ', $oldStatus)).' to '.$label.'.',
+        ]);
+
+        // Admin notification
+        Notification::create([
             'title' => 'Task Status Updated by Project Manager',
-            'message' => 'Project Manager "' . Auth::guard('staff')->user()->name . '" moved task "' . $task->title . '" to ' . str_replace('_', ' ', $request->status) . '.',
+            'message' => 'Project Manager "'.$managerName.'" moved task "'.$task->title.'" to '.str_replace('_', ' ', $newStatus).'.',
             'task_id' => $task->id,
             'project_id' => $task->project_id,
         ]);
+
+        // Client notification
+        Notification::create([
+            'client_id' => $task->project->client_id,
+            'title' => 'Task Status Updated',
+            'message' => 'Status of task "'.$task->title.'" changed to '.$label.'.',
+            'task_id' => $task->id,
+            'project_id' => $task->project_id,
+        ]);
+
+        if ($newStatus === 'review') {
+            Notify::mail($task->project->client?->email, 'Task Ready for Your Review: '.$task->title,
+                'The task "'.$task->title.'" is ready for your review. Please approve it or share feedback.',
+                url('/client/tasks/'.$task->id));
+        }
 
         return back()->with('success', 'Task status updated.');
     }
@@ -160,7 +208,7 @@ class ManagerTaskController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('conversation_images', 'public');
+            $imagePath = $request->file('image')->store('conversation_images', 'local');
         }
 
         TaskConversation::create([
@@ -171,15 +219,9 @@ class ManagerTaskController extends Controller
         ]);
 
         if ($task->assignedStaff) {
-            try {
-                Mail::to($task->assignedStaff->email)->send(new ActivityNotification(
-                    'New Message on Task: ' . $task->title,
-                    'Project Manager "' . Auth::guard('staff')->user()->name . '" sent a message on task "' . $task->title . '": ' . \Illuminate\Support\Str::limit($request->message ?: '[Shared an image]', 100),
-                    url('/employee/tasks/' . $task->id)
-                ));
-            } catch (\Exception $e) {
-                \Illuminate\Support\Facades\Log::error('Mail failure on manager conversation: ' . $e->getMessage());
-            }
+            Notify::mail($task->assignedStaff->email, 'New Message on Task: '.$task->title,
+                'Project Manager "'.Auth::guard('staff')->user()->name.'" sent a message on task "'.$task->title.'": '.Str::limit($request->message ?: '[Shared an image]', 100),
+                url('/employee/tasks/'.$task->id));
         }
 
         return back()->with('success', 'Message sent.');
@@ -192,14 +234,8 @@ class ManagerTaskController extends Controller
             return;
         }
 
-        try {
-            Mail::to($employee->email)->send(new ActivityNotification(
-                'New Task Assigned: ' . $task->title,
-                'Project Manager "' . Auth::guard('staff')->user()->name . '" assigned you the task "' . $task->title . '" under project: ' . $task->project->name . '. Description: ' . ($task->description ?: 'N/A'),
-                url('/employee/tasks/' . $task->id)
-            ));
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on task assignment: ' . $e->getMessage());
-        }
+        Notify::mail($employee->email, 'New Task Assigned: '.$task->title,
+            'Project Manager "'.Auth::guard('staff')->user()->name.'" assigned you the task "'.$task->title.'" under project: '.$task->project->name.'. Description: '.(strip_tags((string) $task->description) ?: 'N/A'),
+            url('/employee/tasks/'.$task->id));
     }
 }

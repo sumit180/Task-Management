@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import CGLogo from '@/components/cg-logo';
 import {
@@ -81,13 +82,13 @@ export default function ManagerTaskShow({ task, employees, auth, flash }: TaskSh
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['task'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [task.id, isLoggingOut]);
@@ -280,9 +281,9 @@ export default function ManagerTaskShow({ task, employees, auth, flash }: TaskSh
                                 <option value="todo">To Do</option>
                                 <option value="in_progress">In Progress</option>
                                 <option value="review">Review</option>
-                                <option value="approved">Approved</option>
+                                {task.status === 'approved' && <option value="approved" disabled>Approved (by client)</option>}
                             </select>
-                            <p className="text-[10px] text-slate-500 mt-1.5">Move the task through the workflow as work progresses.</p>
+                            <p className="text-[10px] text-slate-500 mt-1.5">Move the task to Review when it is ready; only the client can approve it.</p>
                         </div>
                     </div>
 
@@ -292,7 +293,7 @@ export default function ManagerTaskShow({ task, employees, auth, flash }: TaskSh
                         {task.description ? (
                             <div
                                 className="prose prose-invert prose-xs text-xs text-slate-300 max-w-none leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: task.description }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(task.description) }}
                             />
                         ) : (
                             <p className="text-slate-500 italic text-xs">No description provided yet.</p>

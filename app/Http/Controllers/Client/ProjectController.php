@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Project;
+use App\Support\Notify;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\ActivityNotification;
 use Inertia\Inertia;
 
 class ProjectController extends Controller
@@ -39,24 +39,15 @@ class ProjectController extends Controller
             'status' => 'active',
         ]);
 
-        \App\Models\Notification::create([
+        Notification::create([
             'title' => 'New Project Created',
-            'message' => 'Client "' . Auth::guard('client')->user()->name . '" registered a new project: "' . $project->name . '".',
+            'message' => 'Client "'.Auth::guard('client')->user()->name.'" registered a new project: "'.$project->name.'".',
             'project_id' => $project->id,
         ]);
 
-        try {
-            $adminEmails = \App\Models\Admin::pluck('email')->toArray();
-            if (!empty($adminEmails)) {
-                Mail::to($adminEmails)->send(new ActivityNotification(
-                    'Client Created Project: ' . $project->name,
-                    'Client "' . Auth::guard('client')->user()->name . '" registered a new project: "' . $project->name . '". Description: ' . ($project->description ?: 'N/A'),
-                    url('/admin/dashboard')
-                ));
-            }
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Mail failure on client project store: ' . $e->getMessage());
-        }
+        Notify::mail(Notify::admins(), 'Client Created Project: '.$project->name,
+            'Client "'.Auth::guard('client')->user()->name.'" registered a new project: "'.$project->name.'". Description: '.(strip_tags((string) $project->description) ?: 'N/A'),
+            url('/admin/dashboard'));
 
         return redirect()->route('client.projects')->with('success', 'Project created successfully.');
     }

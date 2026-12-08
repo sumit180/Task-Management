@@ -125,6 +125,9 @@ export default function StaffLogin({ flash }: LoginProps) {
                                 />
                                 <span className="text-xs text-slate-400">Remember session</span>
                             </label>
+                            <Link href="/staff/forgot-password" className="text-xs text-sky-400 hover:text-sky-300 font-semibold transition-colors">
+                                Forgot password?
+                            </Link>
                         </div>
 
                         <button

@@ -55,13 +55,13 @@ export default function ClientProjects({ projects, auth, flash }: ProjectsProps)
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['projects', 'auth'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [isLoggingOut]);

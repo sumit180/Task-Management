@@ -1,3 +1,4 @@
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import CGLogo from '@/components/cg-logo';
 import {
@@ -80,13 +81,13 @@ export default function EmployeeTaskShow({ task, auth, flash }: TaskShowProps) {
 
     useEffect(() => {
         const interval = setInterval(() => {
-            if (isLoggingOut) return;
+            if (isLoggingOut || document.hidden) return;
             router.reload({
                 only: ['task'],
                 // @ts-ignore
                 preserveScroll: true,
             });
-        }, 3000);
+        }, 15000);
 
         return () => clearInterval(interval);
     }, [task.id, isLoggingOut]);
@@ -296,7 +297,7 @@ export default function EmployeeTaskShow({ task, auth, flash }: TaskShowProps) {
                         {task.description ? (
                             <div
                                 className="prose prose-invert prose-xs text-xs text-slate-300 max-w-none leading-relaxed"
-                                dangerouslySetInnerHTML={{ __html: task.description }}
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(task.description) }}
                             />
                         ) : (
                             <p className="text-slate-500 italic text-xs">No description provided yet.</p>
