@@ -16,6 +16,7 @@ class LoginController extends Controller
                 ? route('manager.dashboard')
                 : route('employee.dashboard'));
         }
+
         return Inertia::render('staff/login');
     }
 
@@ -42,7 +43,9 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         Auth::guard('staff')->logout();
-        $request->session()->regenerate();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('staff.login');
     }
 }

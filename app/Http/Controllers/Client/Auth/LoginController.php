@@ -14,6 +14,7 @@ class LoginController extends Controller
         if (Auth::guard('client')->check()) {
             return redirect()->route('client.dashboard');
         }
+
         return Inertia::render('client/login');
     }
 
@@ -26,6 +27,7 @@ class LoginController extends Controller
 
         if (Auth::guard('client')->attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
+
             return redirect()->intended(route('client.dashboard'));
         }
 
@@ -37,7 +39,9 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         Auth::guard('client')->logout();
-        $request->session()->regenerate();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('client.login');
     }
 }

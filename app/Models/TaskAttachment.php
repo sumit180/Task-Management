@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class TaskAttachment extends Model
 {
@@ -27,6 +26,6 @@ class TaskAttachment extends Model
 
     public function getUrlAttribute()
     {
-        return Storage::url($this->file_path);
+        return route('files.attachment', $this->id);
     }
 }

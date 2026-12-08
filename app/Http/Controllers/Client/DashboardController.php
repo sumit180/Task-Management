@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Http\Request;
@@ -48,20 +49,22 @@ class DashboardController extends Controller
         ]);
     }
 
-    public function markNotificationRead(\App\Models\Notification $notification)
+    public function markNotificationRead(Notification $notification)
     {
-        if ($notification->client_id !== Auth::guard('client')->id()) {
+        if ((int) $notification->client_id !== (int) Auth::guard('client')->id()) {
             abort(403);
         }
         $notification->update(['read_at' => now()]);
+
         return back();
     }
 
     public function markAllNotificationsRead()
     {
-        \App\Models\Notification::where('client_id', Auth::guard('client')->id())
+        Notification::where('client_id', Auth::guard('client')->id())
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
+
         return back();
     }
 
@@ -73,7 +76,7 @@ class DashboardController extends Controller
         ]);
 
         $client = Auth::guard('client')->user();
-        
+
         $client->update([
             'password' => Hash::make($request->new_password),
         ]);

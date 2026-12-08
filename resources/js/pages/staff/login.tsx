@@ -1,7 +1,8 @@
 import { Head, useForm, Link } from '@inertiajs/react';
-import CGLogo from '@/components/cg-logo';
 import { Mail, Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
-import { FormEvent, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useState } from 'react';
+import CGLogo from '@/components/cg-logo';
 
 interface LoginProps {
     flash: {
@@ -29,39 +30,50 @@ export default function StaffLogin({ flash }: LoginProps) {
     return (
         <>
             <Head title="Staff Login" />
-            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-900 font-sans text-slate-100 p-6">
-
+            <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-slate-900 p-6 font-sans text-slate-100">
                 {/* Back Link */}
                 <div className="absolute top-6 left-6 z-10">
-                    <Link href="/" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition-colors duration-200">
+                    <Link
+                        href="/"
+                        className="inline-flex items-center gap-2 text-sm text-slate-400 transition-colors duration-200 hover:text-white"
+                    >
                         <ArrowLeft className="h-4 w-4" />
                         Back to Portal
                     </Link>
                 </div>
 
                 <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-sky-600/20 blur-3xl"></div>
-                <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl"></div>
+                <div className="absolute -right-40 -bottom-40 h-96 w-96 rounded-full bg-indigo-600/20 blur-3xl"></div>
 
-                <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-800 bg-slate-950/60 p-8 backdrop-blur-2xl shadow-2xl shadow-black/50">
+                <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-800 bg-slate-950/60 p-8 shadow-2xl shadow-black/50 backdrop-blur-2xl">
                     {/* Header */}
-                    <div className="flex flex-col items-center mb-8">
-                        <CGLogo size={56} className="mb-4 rounded-2xl shadow-lg shadow-sky-500/25" />
-                        <h2 className="text-2xl font-bold text-white text-center">CG Task Flow Staff</h2>
-                        <p className="text-sm text-slate-400 text-center mt-1">Sign in as Project Manager or Employee</p>
+                    <div className="mb-8 flex flex-col items-center">
+                        <CGLogo
+                            size={56}
+                            className="mb-4 rounded-2xl shadow-lg shadow-sky-500/25"
+                        />
+                        <h2 className="text-center text-2xl font-bold text-white">
+                            CG Task Flow Staff
+                        </h2>
+                        <p className="mt-1 text-center text-sm text-slate-400">
+                            Sign in as Project Manager or Employee
+                        </p>
                     </div>
 
                     {/* Success Alert */}
                     {flash?.success && (
-                        <div className="mb-6 p-4 rounded-xl border border-emerald-900/50 bg-emerald-950/20 text-xs text-emerald-400 font-semibold">
+                        <div className="mb-6 rounded-xl border border-emerald-900/50 bg-emerald-950/20 p-4 text-xs font-semibold text-emerald-400">
                             ✅ {flash.success}
                         </div>
                     )}
 
                     {/* Error Alerts */}
                     {Object.keys(errors).length > 0 && (
-                        <div className="mb-6 p-4 rounded-xl border border-rose-900/50 bg-rose-950/20 text-xs text-rose-400 flex flex-col gap-1">
+                        <div className="mb-6 flex flex-col gap-1 rounded-xl border border-rose-900/50 bg-rose-950/20 p-4 text-xs text-rose-400">
                             {Object.values(errors).map((err, idx) => (
-                                <p key={idx} className="font-semibold">⚠️ {Array.isArray(err) ? err[0] : err}</p>
+                                <p key={idx} className="font-semibold">
+                                    ⚠️ {Array.isArray(err) ? err[0] : err}
+                                </p>
                             ))}
                         </div>
                     )}
@@ -69,7 +81,10 @@ export default function StaffLogin({ flash }: LoginProps) {
                     {/* Form */}
                     <form onSubmit={submit} className="space-y-5">
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="email">
+                            <label
+                                className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                htmlFor="email"
+                            >
                                 Staff Email
                             </label>
                             <div className="relative">
@@ -80,8 +95,10 @@ export default function StaffLogin({ flash }: LoginProps) {
                                     id="email"
                                     type="email"
                                     value={data.email}
-                                    onChange={(e) => setData('email', e.target.value)}
-                                    className="block w-full rounded-xl border border-slate-800 bg-slate-900/50 py-3 pl-11 pr-4 text-sm text-white placeholder-slate-500 transition-colors focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                                    onChange={(e) =>
+                                        setData('email', e.target.value)
+                                    }
+                                    className="block w-full rounded-xl border border-slate-800 bg-slate-900/50 py-3 pr-4 pl-11 text-sm text-white placeholder-slate-500 transition-colors focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none"
                                     placeholder="staff@example.com"
                                     required
                                 />
@@ -89,7 +106,10 @@ export default function StaffLogin({ flash }: LoginProps) {
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2" htmlFor="password">
+                            <label
+                                className="mb-2 block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+                                htmlFor="password"
+                            >
                                 Password
                             </label>
                             <div className="relative">
@@ -100,31 +120,49 @@ export default function StaffLogin({ flash }: LoginProps) {
                                     id="password"
                                     type={showPassword ? 'text' : 'password'}
                                     value={data.password}
-                                    onChange={(e) => setData('password', e.target.value)}
-                                    className="block w-full rounded-xl border border-slate-800 bg-slate-900/50 py-3 pl-11 pr-10 text-sm text-white placeholder-slate-500 transition-colors focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                                    onChange={(e) =>
+                                        setData('password', e.target.value)
+                                    }
+                                    className="block w-full rounded-xl border border-slate-800 bg-slate-900/50 py-3 pr-10 pl-11 text-sm text-white placeholder-slate-500 transition-colors focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none"
                                     placeholder="••••••••"
                                     required
                                 />
                                 <button
                                     type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-white transition-colors"
+                                    onClick={() =>
+                                        setShowPassword(!showPassword)
+                                    }
+                                    className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 transition-colors hover:text-white"
                                 >
-                                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                                    {showPassword ? (
+                                        <EyeOff className="h-5 w-5" />
+                                    ) : (
+                                        <Eye className="h-5 w-5" />
+                                    )}
                                 </button>
                             </div>
                         </div>
 
                         <div className="flex items-center justify-between py-1">
-                            <label className="flex items-center gap-2 cursor-pointer select-none">
+                            <label className="flex cursor-pointer items-center gap-2 select-none">
                                 <input
                                     type="checkbox"
                                     checked={data.remember}
-                                    onChange={(e) => setData('remember', e.target.checked)}
-                                    className="rounded border-slate-800 bg-slate-900 text-sky-600 focus:ring-sky-500 focus:ring-offset-slate-950 h-4 w-4"
+                                    onChange={(e) =>
+                                        setData('remember', e.target.checked)
+                                    }
+                                    className="h-4 w-4 rounded border-slate-800 bg-slate-900 text-sky-600 focus:ring-sky-500 focus:ring-offset-slate-950"
                                 />
-                                <span className="text-xs text-slate-400">Remember session</span>
+                                <span className="text-xs text-slate-400">
+                                    Remember session
+                                </span>
                             </label>
+                            <Link
+                                href="/staff/forgot-password"
+                                className="text-xs font-semibold text-sky-400 transition-colors hover:text-sky-300"
+                            >
+                                Forgot password?
+                            </Link>
                         </div>
 
                         <button
@@ -137,9 +175,13 @@ export default function StaffLogin({ flash }: LoginProps) {
                     </form>
 
                     <div className="mt-8 rounded-xl border border-slate-800/80 bg-slate-950/40 p-4 text-center">
-                        <p className="text-[11px] text-slate-500 uppercase tracking-wider font-semibold mb-1">Registration Note</p>
-                        <p className="text-xs text-slate-400 leading-relaxed">
-                            Staff accounts must be registered by an administrator. Please reach out to your admin if you don't have access.
+                        <p className="mb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+                            Registration Note
+                        </p>
+                        <p className="text-xs leading-relaxed text-slate-400">
+                            Staff accounts must be registered by an
+                            administrator. Please reach out to your admin if you
+                            don't have access.
                         </p>
                     </div>
                 </div>
