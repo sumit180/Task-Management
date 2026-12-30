@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Admin;
+use App\Models\Client;
+use App\Models\Staff;
 use App\Models\User;
 
 return [
@@ -84,17 +87,17 @@ return [
 
         'admins' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Admin::class,
+            'model' => Admin::class,
         ],
 
         'clients' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Client::class,
+            'model' => Client::class,
         ],
 
         'staff' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Staff::class,
+            'model' => Staff::class,
         ],
 
         // 'users' => [

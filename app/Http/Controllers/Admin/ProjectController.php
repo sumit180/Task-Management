@@ -44,7 +44,7 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'client_id' => ['required', 'exists:clients,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->whereNull('deleted_at')],
             'project_manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -79,7 +79,7 @@ class ProjectController extends Controller
     public function update(Request $request, Project $project)
     {
         $request->validate([
-            'client_id' => ['required', 'exists:clients,id'],
+            'client_id' => ['required', Rule::exists('clients', 'id')->whereNull('deleted_at')],
             'project_manager_id' => ['nullable', Rule::exists('staff', 'id')->where('role', 'project_manager')->whereNull('deleted_at')],
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],

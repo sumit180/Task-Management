@@ -4,6 +4,7 @@ use App\Models\Notification;
 use App\Models\Task;
 use App\Models\TaskStatusChange;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/Helpers.php';
 
@@ -123,4 +124,113 @@ test('admin dashboard still works when a client was deleted', function () {
     $client->delete();
 
     $this->actingAs($admin, 'admin')->get('/admin/dashboard')->assertOk();
+});
+
+test('employee follows valid task status transitions and cannot modify approved tasks', function () {
+    $manager = makeStaff('project_manager');
+    $employee = makeStaff('employee', ['manager_id' => $manager->id]);
+    $project = makeProject(makeClient(), $manager);
+    $task = makeTask($project, ['status' => 'todo', 'assigned_staff_id' => $employee->id]);
+
+    // Cannot skip directly from todo to review
+    $this->actingAs($employee, 'staff')
+        ->patch("/employee/tasks/{$task->id}/status", ['status' => 'review'])
+        ->assertSessionHas('error');
+    expect($task->fresh()->status)->toBe('todo');
+
+    // Valid: todo -> in_progress -> review
+    $this->actingAs($employee, 'staff')
+        ->patch("/employee/tasks/{$task->id}/status", ['status' => 'in_progress'])
+        ->assertSessionHas('success');
+    expect($task->fresh()->status)->toBe('in_progress');
+
+    $this->actingAs($employee, 'staff')
+        ->patch("/employee/tasks/{$task->id}/status", ['status' => 'review'])
+        ->assertSessionHas('success');
+    expect($task->fresh()->status)->toBe('review');
+
+    // Cannot revert from review back to in_progress
+    $this->actingAs($employee, 'staff')
+        ->patch("/employee/tasks/{$task->id}/status", ['status' => 'in_progress'])
+        ->assertSessionHas('error');
+    expect($task->fresh()->status)->toBe('review');
+
+    // Cannot modify an already approved task
+    $task->update(['status' => 'approved']);
+    $approvedAt = $task->fresh()->approved_at;
+
+    $this->actingAs($employee, 'staff')
+        ->patch("/employee/tasks/{$task->id}/status", ['status' => 'in_progress'])
+        ->assertSessionHas('error');
+
+    expect($task->fresh()->status)->toBe('approved')
+        ->and($task->fresh()->approved_at)->toEqual($approvedAt);
+});
+
+test('hidden tasks are excluded from client, manager and employee dashboards', function () {
+    $client = makeClient();
+    $manager = makeStaff('project_manager');
+    $employee = makeStaff('employee', ['manager_id' => $manager->id]);
+    $project = makeProject($client, $manager);
+
+    $visible = makeTask($project, ['assigned_staff_id' => $employee->id, 'is_hidden' => false]);
+    makeTask($project, ['assigned_staff_id' => $employee->id, 'is_hidden' => true]);
+
+    $this->actingAs($client, 'client')
+        ->get('/client/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tasks', 1)
+            ->where('tasks.0.id', $visible->id)
+        );
+
+    $this->app['auth']->forgetGuards();
+    $this->actingAs($manager, 'staff')
+        ->get('/manager/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tasks', 1)
+            ->where('tasks.0.id', $visible->id)
+        );
+
+    $this->app['auth']->forgetGuards();
+    $this->actingAs($employee, 'staff')
+        ->get('/employee/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('tasks', 1)
+            ->where('tasks.0.id', $visible->id)
+        );
+});
+
+test('admin task actions do not crash when project was soft deleted', function () {
+    $admin = makeAdmin();
+    $project = makeProject(makeClient());
+    $task = makeTask($project, ['status' => 'todo']);
+    $project->delete();
+
+    $this->actingAs($admin, 'admin')
+        ->patch("/admin/tasks/{$task->id}/status", ['status' => 'in_progress'])
+        ->assertRedirect();
+
+    $this->actingAs($admin, 'admin')
+        ->post("/admin/tasks/{$task->id}/feedbacks", ['message' => 'Still safe'])
+        ->assertRedirect();
+
+    expect($task->fresh()->status)->toBe('in_progress');
+});
+
+test('status change records the guard matching the request when multiple guards are logged in', function () {
+    $admin = makeAdmin();
+    $client = makeClient();
+    $task = makeTask(makeProject($client), ['status' => 'review']);
+
+    $this->actingAs($admin, 'admin')
+        ->actingAs($client, 'client')
+        ->patch("/client/tasks/{$task->id}/status", ['status' => 'approved'])
+        ->assertRedirect();
+
+    $change = TaskStatusChange::where('task_id', $task->id)->latest('id')->first();
+    expect($change->changed_by_type)->toBe('client')
+        ->and($change->changed_by_id)->toBe($client->id);
 });

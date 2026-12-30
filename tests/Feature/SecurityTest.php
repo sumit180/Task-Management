@@ -1,11 +1,13 @@
 <?php
 
+use App\Models\Notification;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 require_once __DIR__.'/Helpers.php';
 
@@ -129,4 +131,54 @@ test('uploaded files are private and only visible to people on the task', functi
     $this->actingAs($owner, 'client')->get($attachment->url)->assertOk();
     $this->app['auth']->forgetGuards();
     $this->actingAs($other, 'client')->get($attachment->url)->assertForbidden();
+});
+
+test('admin marking notifications read does not affect client notifications', function () {
+    $admin = makeAdmin();
+    $client = makeClient();
+
+    $adminNotif = Notification::create([
+        'client_id' => null,
+        'title' => 'Admin alert',
+        'message' => 'For admin',
+    ]);
+    $clientNotif = Notification::create([
+        'client_id' => $client->id,
+        'title' => 'Client alert',
+        'message' => 'For client',
+    ]);
+
+    $this->actingAs($admin, 'admin')
+        ->post("/admin/notifications/{$clientNotif->id}/read")
+        ->assertForbidden();
+
+    $this->actingAs($admin, 'admin')
+        ->post('/admin/notifications/read-all')
+        ->assertRedirect();
+
+    expect($adminNotif->fresh()->read_at)->not->toBeNull()
+        ->and($clientNotif->fresh()->read_at)->toBeNull();
+});
+
+test('manager dashboard only exposes assignable team employees', function () {
+    $manager = makeStaff('project_manager');
+    $otherManager = makeStaff('project_manager');
+    $ownEmployee = makeStaff('employee', ['manager_id' => $manager->id, 'name' => 'Own Dev']);
+    $unassignedEmployee = makeStaff('employee', ['manager_id' => null, 'name' => 'Free Dev']);
+    $otherEmployee = makeStaff('employee', ['manager_id' => $otherManager->id, 'name' => 'Other Dev']);
+
+    $this->actingAs($manager, 'staff')
+        ->get('/manager/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('staff/manager-dashboard')
+            ->has('employees', 2)
+            ->where('employees', function ($employees) use ($ownEmployee, $unassignedEmployee, $otherEmployee) {
+                $ids = collect($employees)->pluck('id')->all();
+
+                return in_array($ownEmployee->id, $ids, true)
+                    && in_array($unassignedEmployee->id, $ids, true)
+                    && ! in_array($otherEmployee->id, $ids, true);
+            })
+        );
 });

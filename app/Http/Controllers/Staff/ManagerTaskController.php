@@ -32,10 +32,7 @@ class ManagerTaskController extends Controller
      */
     private function assignableEmployees()
     {
-        $managerId = Auth::guard('staff')->id();
-
-        return Staff::where('role', 'employee')
-            ->where(fn ($q) => $q->where('manager_id', $managerId)->orWhereNull('manager_id'))
+        return Staff::assignableByManager((int) Auth::guard('staff')->id())
             ->orderBy('name', 'asc');
     }
 
@@ -49,7 +46,7 @@ class ManagerTaskController extends Controller
         $managerId = Auth::guard('staff')->id();
 
         $request->validate([
-            'project_id' => ['required', 'exists:projects,id'],
+            'project_id' => ['required', Rule::exists('projects', 'id')->whereNull('deleted_at')],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'due_date' => ['nullable', 'date'],
@@ -180,16 +177,18 @@ class ManagerTaskController extends Controller
         ]);
 
         // Client notification
-        Notification::create([
-            'client_id' => $task->project->client_id,
-            'title' => 'Task Status Updated',
-            'message' => 'Status of task "'.$task->title.'" changed to '.$label.'.',
-            'task_id' => $task->id,
-            'project_id' => $task->project_id,
-        ]);
+        if ($task->project?->client_id) {
+            Notification::create([
+                'client_id' => $task->project->client_id,
+                'title' => 'Task Status Updated',
+                'message' => 'Status of task "'.$task->title.'" changed to '.$label.'.',
+                'task_id' => $task->id,
+                'project_id' => $task->project_id,
+            ]);
+        }
 
         if ($newStatus === 'review') {
-            Notify::mail($task->project->client?->email, 'Task Ready for Your Review: '.$task->title,
+            Notify::mail($task->project?->client?->email, 'Task Ready for Your Review: '.$task->title,
                 'The task "'.$task->title.'" is ready for your review. Please approve it or share feedback.',
                 url('/client/tasks/'.$task->id));
         }
@@ -235,7 +234,7 @@ class ManagerTaskController extends Controller
         }
 
         Notify::mail($employee->email, 'New Task Assigned: '.$task->title,
-            'Project Manager "'.Auth::guard('staff')->user()->name.'" assigned you the task "'.$task->title.'" under project: '.$task->project->name.'. Description: '.(strip_tags((string) $task->description) ?: 'N/A'),
+            'Project Manager "'.Auth::guard('staff')->user()->name.'" assigned you the task "'.$task->title.'" under project: '.($task->project?->name ?? 'N/A').'. Description: '.(strip_tags((string) $task->description) ?: 'N/A'),
             url('/employee/tasks/'.$task->id));
     }
 }

@@ -20,6 +20,7 @@ class DashboardController extends Controller
         $projectIds = $projects->pluck('id');
 
         $tasks = Task::whereIn('project_id', $projectIds)
+            ->where('is_hidden', false)
             ->with('project')
             ->orderBy('due_date', 'asc')
             ->get();

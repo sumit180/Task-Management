@@ -25,6 +25,7 @@ class ManagerDashboardController extends Controller
         $projectIds = $projects->pluck('id');
 
         $tasks = Task::whereIn('project_id', $projectIds)
+            ->where('is_hidden', false)
             ->with(['project', 'assignedStaff'])
             ->orderBy('due_date', 'asc')
             ->get();
@@ -37,7 +38,7 @@ class ManagerDashboardController extends Controller
         ];
         $tasks = $tasks->sortBy(fn ($task) => $statusOrder[$task->status] ?? 5)->values();
 
-        $employees = Staff::where('role', 'employee')
+        $employees = Staff::assignableByManager($managerId)
             ->orderBy('name', 'asc')
             ->get();
 

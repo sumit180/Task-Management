@@ -5,14 +5,11 @@ import {
     Strikethrough,
     List,
     ListOrdered,
-    AlignLeft,
-    AlignCenter,
-    AlignRight,
     RotateCcw,
     RotateCw,
-    Palette,
 } from 'lucide-react';
 import React, { useRef, useEffect } from 'react';
+import { sanitizeHtml } from '../lib/sanitize-html';
 
 interface RichTextEditorProps {
     value: string;
@@ -24,16 +21,17 @@ export default function RichTextEditor({
     onChange,
 }: RichTextEditorProps) {
     const editorRef = useRef<HTMLDivElement>(null);
-    const colorInputRef = useRef<HTMLInputElement>(null);
 
-    // Initialize and sync content
+    // Initialize and sync sanitized content
     useEffect(() => {
+        const sanitized = sanitizeHtml(value);
+
         if (
             editorRef.current &&
             document.activeElement !== editorRef.current &&
-            editorRef.current.innerHTML !== value
+            editorRef.current.innerHTML !== sanitized
         ) {
-            editorRef.current.innerHTML = value || '';
+            editorRef.current.innerHTML = sanitized;
         }
     }, [value]);
 
@@ -90,27 +88,6 @@ export default function RichTextEditor({
 
                 <div className="mx-1 h-4 w-[1px] bg-slate-800"></div>
 
-                <div className="relative flex items-center">
-                    <button
-                        type="button"
-                        onClick={() => colorInputRef.current?.click()}
-                        className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                        title="Font Color"
-                    >
-                        <Palette className="h-3.5 w-3.5" />
-                    </button>
-                    <input
-                        type="color"
-                        ref={colorInputRef}
-                        onChange={(e) =>
-                            execCommand('foreColor', e.target.value)
-                        }
-                        className="pointer-events-none sr-only absolute"
-                    />
-                </div>
-
-                <div className="mx-1 h-4 w-[1px] bg-slate-800"></div>
-
                 <button
                     type="button"
                     onClick={() => execCommand('formatBlock', '<h1>')}
@@ -153,33 +130,6 @@ export default function RichTextEditor({
                     title="Numbered List"
                 >
                     <ListOrdered className="h-3.5 w-3.5" />
-                </button>
-
-                <div className="mx-1 h-4 w-[1px] bg-slate-800"></div>
-
-                <button
-                    type="button"
-                    onClick={() => execCommand('justifyLeft')}
-                    className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                    title="Align Left"
-                >
-                    <AlignLeft className="h-3.5 w-3.5" />
-                </button>
-                <button
-                    type="button"
-                    onClick={() => execCommand('justifyCenter')}
-                    className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                    title="Align Center"
-                >
-                    <AlignCenter className="h-3.5 w-3.5" />
-                </button>
-                <button
-                    type="button"
-                    onClick={() => execCommand('justifyRight')}
-                    className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-                    title="Align Right"
-                >
-                    <AlignRight className="h-3.5 w-3.5" />
                 </button>
 
                 <div className="mx-1 h-4 w-[1px] bg-slate-800"></div>

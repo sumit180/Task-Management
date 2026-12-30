@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Staff extends Authenticatable
 {
@@ -30,6 +31,16 @@ class Staff extends Authenticatable
     protected $casts = [
         'password' => 'hashed',
     ];
+
+    /**
+     * Employees a project manager may assign tasks to: their own team
+     * plus employees who do not have a manager set yet.
+     */
+    public function scopeAssignableByManager(Builder $query, int $managerId): Builder
+    {
+        return $query->where('role', 'employee')
+            ->where(fn (Builder $q) => $q->where('manager_id', $managerId)->orWhereNull('manager_id'));
+    }
 
     public function isProjectManager(): bool
     {

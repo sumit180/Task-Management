@@ -40,9 +40,22 @@ class EmployeeTaskController extends Controller
             'status' => ['required', 'in:in_progress,review'],
         ]);
 
+        if ($task->status === 'approved') {
+            return back()->with('error', 'Approved tasks cannot be modified.');
+        }
+
+        $allowedTransitions = [
+            'todo' => ['in_progress'],
+            'in_progress' => ['review'],
+        ];
+
+        if (! in_array($request->status, $allowedTransitions[$task->status] ?? [], true)) {
+            return back()->with('error', 'This status change is not allowed for the current task state.');
+        }
+
         $task->update(['status' => $request->status]);
 
-        $manager = $task->project->projectManager;
+        $manager = $task->project?->projectManager;
         if ($manager) {
             Notify::mail($manager->email, 'Task Status Updated: '.$task->title,
                 'Employee "'.Auth::guard('staff')->user()->name.'" moved task "'.$task->title.'" to '.str_replace('_', ' ', $request->status).'.',
@@ -73,7 +86,7 @@ class EmployeeTaskController extends Controller
             'image_path' => $imagePath,
         ]);
 
-        $manager = $task->project->projectManager;
+        $manager = $task->project?->projectManager;
         if ($manager) {
             Notify::mail($manager->email, 'New Message on Task: '.$task->title,
                 'Employee "'.Auth::guard('staff')->user()->name.'" sent a message on task "'.$task->title.'": '.Str::limit($request->message ?: '[Shared an image]', 100),

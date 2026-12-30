@@ -68,7 +68,18 @@ class Task extends Model
 
     private static function currentActor(): array
     {
-        foreach (['admin', 'client', 'staff'] as $guard) {
+        $request = app()->bound('request') ? request() : null;
+        $guards = ['admin', 'client', 'staff'];
+
+        if ($request) {
+            if ($request->is('client*')) {
+                $guards = ['client', 'admin', 'staff'];
+            } elseif ($request->is('manager*') || $request->is('employee*') || $request->is('staff*')) {
+                $guards = ['staff', 'admin', 'client'];
+            }
+        }
+
+        foreach ($guards as $guard) {
             if ($user = Auth::guard($guard)->user()) {
                 return [$guard, $user];
             }

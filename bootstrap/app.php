@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Middleware\EnsureStaffRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
-            'staff.role' => \App\Http\Middleware\EnsureStaffRole::class,
+            'staff.role' => EnsureStaffRole::class,
         ]);
 
         $middleware->redirectGuestsTo(function (Request $request) {
@@ -30,20 +32,22 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('manager*') || $request->is('employee*') || $request->is('staff*')) {
                 return route('staff.login');
             }
+
             return route('client.login');
         });
 
         $middleware->redirectUsersTo(function (Request $request) {
-            if (\Illuminate\Support\Facades\Auth::guard('admin')->check()) {
+            if (Auth::guard('admin')->check()) {
                 return route('admin.dashboard');
             }
-            if (\Illuminate\Support\Facades\Auth::guard('client')->check()) {
+            if (Auth::guard('client')->check()) {
                 return route('client.dashboard');
             }
-            $staff = \Illuminate\Support\Facades\Auth::guard('staff')->user();
+            $staff = Auth::guard('staff')->user();
             if ($staff) {
                 return $staff->isProjectManager() ? route('manager.dashboard') : route('employee.dashboard');
             }
+
             return '/';
         });
     })

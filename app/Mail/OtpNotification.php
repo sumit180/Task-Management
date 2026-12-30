@@ -28,7 +28,7 @@ class OtpNotification extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[' . config('app.name') . '] Password Reset OTP Code',
+            subject: '['.config('app.name').'] Password Reset OTP Code',
         );
     }
 

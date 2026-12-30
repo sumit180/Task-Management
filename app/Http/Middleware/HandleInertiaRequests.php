@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Notification;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -40,12 +41,12 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'admin' => fn () => $request->user('admin') ? array_merge($request->user('admin')->toArray(), [
-                    'notifications' => \App\Models\Notification::whereNull('client_id')->orderBy('created_at', 'desc')->take(10)->get(),
-                    'unread_notifications_count' => \App\Models\Notification::whereNull('client_id')->whereNull('read_at')->count(),
+                    'notifications' => Notification::whereNull('client_id')->orderBy('created_at', 'desc')->take(10)->get(),
+                    'unread_notifications_count' => Notification::whereNull('client_id')->whereNull('read_at')->count(),
                 ]) : null,
                 'client' => fn () => $request->user('client') ? array_merge($request->user('client')->toArray(), [
-                    'notifications' => \App\Models\Notification::where('client_id', $request->user('client')->id)->orderBy('created_at', 'desc')->take(10)->get(),
-                    'unread_notifications_count' => \App\Models\Notification::where('client_id', $request->user('client')->id)->whereNull('read_at')->count(),
+                    'notifications' => Notification::where('client_id', $request->user('client')->id)->orderBy('created_at', 'desc')->take(10)->get(),
+                    'unread_notifications_count' => Notification::where('client_id', $request->user('client')->id)->whereNull('read_at')->count(),
                 ]) : null,
                 'staff' => fn () => $request->user('staff') ? $request->user('staff')->toArray() : null,
             ],

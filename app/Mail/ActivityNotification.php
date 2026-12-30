@@ -13,7 +13,9 @@ class ActivityNotification extends Mailable
     use Queueable, SerializesModels;
 
     public $title;
+
     public $messageText;
+
     public $actionUrl;
 
     /**
@@ -32,7 +34,7 @@ class ActivityNotification extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[' . config('app.name') . '] ' . $this->title,
+            subject: '['.config('app.name').'] '.$this->title,
         );
     }
 

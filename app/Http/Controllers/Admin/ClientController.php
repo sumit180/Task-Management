@@ -51,7 +51,7 @@ class ClientController extends Controller
     {
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:clients,email,' . $client->id],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:clients,email,'.$client->id],
             'company_name' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'min:8'],
         ]);
@@ -74,6 +74,7 @@ class ClientController extends Controller
     public function destroy(Client $client)
     {
         $client->delete();
+
         return redirect()->route('admin.clients')->with('success', 'Client temporarily deleted successfully.');
     }
 
@@ -81,6 +82,7 @@ class ClientController extends Controller
     {
         $client = Client::onlyTrashed()->findOrFail($id);
         $client->restore();
+
         return redirect()->route('admin.clients')->with('success', 'Client restored successfully.');
     }
 }

@@ -16,6 +16,7 @@ class EmployeeDashboardController extends Controller
         $employeeId = Auth::guard('staff')->id();
 
         $tasks = Task::where('assigned_staff_id', $employeeId)
+            ->where('is_hidden', false)
             ->with(['project', 'project.projectManager'])
             ->orderBy('due_date', 'asc')
             ->get();
